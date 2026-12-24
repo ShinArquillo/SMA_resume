@@ -79,14 +79,14 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#f7f5f0',
+  themeColor: '#fffcf3',
   width: 'device-width',
   initialScale: 1,
 }
 
 /* Applies the saved theme before first paint so a Night visitor never sees a
    Day flash. Kept tiny and inline on purpose. */
-const themeScript = `try{if(localStorage.getItem('theme')==='dark'){document.documentElement.classList.add('dark')}}catch(e){}`
+const themeScript = `document.documentElement.classList.add('js');try{if(localStorage.getItem('theme')==='dark'){document.documentElement.classList.add('dark')}}catch(e){}`
 
 const personSchema = {
   '@context': 'https://schema.org',
@@ -128,7 +128,8 @@ export default function RootLayout({
     >
       <head>
         {/* First hero frame is the LCP image on every viewport. */}
-        <link rel="preload" as="image" href="/frames/frame-0001.jpg" />
+        <link rel="preload" as="image" type="image/webp" media="(min-width: 768px)" href="/frames/lg/frame-0001.webp" />
+        <link rel="preload" as="image" type="image/webp" media="(max-width: 767px)" href="/frames/sm/frame-0001.webp" />
       </head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

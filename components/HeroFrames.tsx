@@ -1,11 +1,15 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { useMotionValue, useMotionValueEvent } from 'framer-motion'
+import { useMotionValue } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
 
 const FRAME_COUNT = 120
-const EASE = 0.16 // how quickly the shown frame catches up to the scroll target
+/** How quickly (ms) the shown frame catches up with the scroll. */
+const SETTLE = 95
+/** Frames kept unpacked around the one on screen, more of them the way it is moving. */
+const AHEAD = 9
+const BEHIND = 4
 
 /** Cover crop anchors: face sits ~78% from left / ~40% from top in the frames. */
 const FOCUS = {
@@ -13,7 +17,12 @@ const FOCUS = {
   desktop: { x: 0.62, y: 0.5 },
 } as const
 
-const framePath = (i: number) => `/frames/frame-${String(i + 1).padStart(4, '0')}.jpg`
+/** Cut from the first 8 seconds of public/videos/hero.mp4 (1080p), played forwards: she holds
+    the brim, lets it go about 40% down the scroll, then looks up. Each frame was sharpened
+    with Real-ESRGAN mixed with the original. lg is 1920px, all frames. sm is 1440px, odd
+    frames only. */
+const framePath = (i: number, dir: 'lg' | 'sm') =>
+  `/frames/${dir}/frame-${String(i + 1).padStart(4, '0')}.webp`
 
 function isMobileViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
@@ -27,7 +36,6 @@ type NetInfo = { saveData?: boolean; effectiveType?: string }
  * portrait, it just does not scrub.
  */
 function pickStep() {
-  if (typeof navigator === 'undefined') return 1
   const net = (navigator as Navigator & { connection?: NetInfo }).connection
   if (net?.saveData || net?.effectiveType === '2g' || net?.effectiveType === 'slow-2g') {
     return FRAME_COUNT
@@ -36,146 +44,174 @@ function pickStep() {
 }
 
 /**
- * Apple-style scroll-scrubbed image sequence. Paints frame 0 as soon as it
- * decodes, then preloads the rest on idle so the sequence never competes with
- * the first paint. A single rAF loop eases the displayed frame toward the
- * scroll target: smooth, and it never backtracks from momentum jitter.
+ * Scroll-scrubbed image sequence. The first frame paints as soon as it arrives;
+ * the rest download when the page is idle. Files are unpacked off the main
+ * thread, a few frames ahead of the scroll, so drawing one never holds the page
+ * up. The canvas is never scaled by CSS: each frame is drawn at screen
+ * resolution, which keeps it crisp while it moves.
  */
 export default function HeroFrames({ progress }: { progress?: MotionValue<number> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const imagesRef = useRef<HTMLImageElement[]>([])
-  const stepRef = useRef(1)
-  const currentRef = useRef(-1)
-  const targetRef = useRef(0)
-  const displayRef = useRef(0)
-  const rafRef = useRef(0)
-  const focusRef = useRef<{ x: number; y: number }>(FOCUS.desktop)
   const fallback = useMotionValue(0)
   const src = progress ?? fallback
 
-  function draw(index: number) {
-    const canvas = canvasRef.current
-    const img = imagesRef.current[index]
-    if (!canvas || !img || !img.complete || !img.naturalWidth) return
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const cw = canvas.clientWidth
-    const ch = canvas.clientHeight
-    if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
-      canvas.width = Math.round(cw * dpr)
-      canvas.height = Math.round(ch * dpr)
-    }
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    ctx.imageSmoothingEnabled = true
-    ctx.imageSmoothingQuality = 'high'
-
-    const W = canvas.width
-    const H = canvas.height
-    const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight)
-    const w = img.naturalWidth * scale
-    const h = img.naturalHeight * scale
-    const { x, y } = focusRef.current
-    ctx.clearRect(0, 0, W, H)
-    ctx.drawImage(img, (W - w) * x, (H - h) * y, w, h)
-    currentRef.current = index
-  }
-
-  /** Nearest frame that has already decoded, so a fast scroll never blanks. */
-  function nearestReady(index: number) {
-    const imgs = imagesRef.current
-    if (imgs[index]?.complete && imgs[index]?.naturalWidth) return index
-    for (let d = 1; d < imgs.length; d++) {
-      const lo = imgs[index - d]
-      if (lo?.complete && lo.naturalWidth) return index - d
-      const hi = imgs[index + d]
-      if (hi?.complete && hi.naturalWidth) return index + d
-    }
-    return -1
-  }
-
-  function tick() {
-    const target = targetRef.current
-    let display = displayRef.current
-    if (Math.abs(target - display) < 0.35) {
-      display = target
-    } else {
-      display += (target - display) * EASE
-    }
-    displayRef.current = display
-
-    const idx = nearestReady(Math.round(display))
-    if (idx >= 0 && idx !== currentRef.current) draw(idx)
-
-    if (display !== target) {
-      rafRef.current = requestAnimationFrame(tick)
-    } else {
-      rafRef.current = 0
-    }
-  }
-
-  // Load frame 0 now, the rest on idle.
   useEffect(() => {
-    focusRef.current = isMobileViewport() ? FOCUS.mobile : FOCUS.desktop
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
     const step = pickStep()
-    stepRef.current = step
     const count = Math.ceil(FRAME_COUNT / step)
+    const last = count - 1
+    const dir = isMobileViewport() ? 'sm' : 'lg'
 
-    const imgs: HTMLImageElement[] = new Array(count)
-    const load = (i: number) => {
-      const img = new window.Image()
-      img.decoding = 'async'
-      img.src = framePath(Math.min(FRAME_COUNT - 1, i * step))
-      imgs[i] = img
-    }
-    load(0)
-    imagesRef.current = imgs
-
+    let first: HTMLImageElement | null = null
+    const files: (Blob | undefined)[] = new Array(count)
+    const ready = new Map<number, ImageBitmap>()
+    const busy = new Set<number>()
     let cancelled = false
-    const loadRest = () => {
-      if (cancelled) return
-      for (let i = 1; i < count; i++) load(i)
-    }
-    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number })
-      .requestIdleCallback
-    const idleId = idle ? idle(loadRest) : window.setTimeout(loadRest, 600)
-
-    // Keep trying to paint frame 0 until it's decoded and the canvas is sized.
     let raf = 0
-    const ensureFirst = () => {
-      if (currentRef.current !== -1) return
-      draw(0)
-      raf = requestAnimationFrame(ensureFirst)
+    let before = 0
+    let target = 0
+    let display = 0
+    let way = 1
+    let drawn = -1
+
+    const draw = (index: number) => {
+      const img = ready.get(index) ?? (index === 0 ? first : null)
+      if (!img) return
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const W = Math.round(canvas.clientWidth * dpr)
+      const H = Math.round(canvas.clientHeight * dpr)
+      if (!W || !H) return
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W
+        canvas.height = H
+      }
+      ctx.imageSmoothingQuality = 'high'
+      const [iw, ih] = img instanceof ImageBitmap ? [img.width, img.height] : [img.naturalWidth, img.naturalHeight]
+      const scale = Math.max(W / iw, H / ih)
+      const { x, y } = isMobileViewport() ? FOCUS.mobile : FOCUS.desktop
+      // Whole pixels: half a pixel off would soften the picture
+      ctx.drawImage(
+        img,
+        Math.round((W - iw * scale) * x),
+        Math.round((H - ih * scale) * y),
+        Math.round(iw * scale),
+        Math.round(ih * scale)
+      )
+      drawn = index
     }
-    raf = requestAnimationFrame(ensureFirst)
+
+    /** Unpacks the frames around the scroll position and lets go of the others. */
+    const unpack = () => {
+      const from = Math.round(display) - (way > 0 ? BEHIND : AHEAD)
+      const to = from + AHEAD + BEHIND
+      ready.forEach((bitmap, i) => {
+        if (i >= from && i <= to) return
+        bitmap.close()
+        ready.delete(i)
+      })
+      for (let k = 0; k <= AHEAD; k++) {
+        const i = Math.round(display) + k * way
+        const file = files[i]
+        if (!file || ready.has(i) || busy.has(i)) continue
+        busy.add(i)
+        createImageBitmap(file).then(
+          (bitmap) => {
+            busy.delete(i)
+            if (cancelled) return bitmap.close()
+            ready.set(i, bitmap)
+            wake()
+          },
+          () => busy.delete(i)
+        )
+      }
+    }
+
+    /** The unpacked frame closest to the wanted one, so a fast scroll never blanks. */
+    const nearest = (index: number) => {
+      let best = index === 0 && first ? 0 : -1
+      ready.forEach((_, i) => {
+        if (best < 0 || Math.abs(i - index) < Math.abs(best - index)) best = i
+      })
+      return best
+    }
+
+    const tick = (now: number) => {
+      raf = 0
+      const dt = Math.min(50, now - before)
+      before = now
+      const gap = target - display
+      // The same pace on every screen, whatever its refresh rate
+      display = Math.abs(gap) < 0.05 ? target : display + gap * (1 - Math.exp(-dt / SETTLE))
+      unpack()
+      const wanted = Math.round(display)
+      const index = nearest(wanted)
+      if (index >= 0 && index !== drawn) draw(index)
+      if (display !== target) raf = requestAnimationFrame(tick)
+    }
+    const wake = () => {
+      if (raf || cancelled) return
+      before = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
+
+    const follow = (p: number) => {
+      const next = Math.min(last, Math.max(0, p * last))
+      if (next !== target) way = next > target ? 1 : -1
+      target = next
+      wake()
+    }
+
+    // Everything but the first frame, a few files at a time, nearest first
+    const loadRest = async () => {
+      let next = 0
+      const worker = async () => {
+        while (next < count && !cancelled) {
+          const i = next++
+          try {
+            const res = await fetch(framePath(i * step, dir))
+            if (!res.ok) continue
+            files[i] = await res.blob()
+            if (Math.abs(i - display) <= AHEAD) wake()
+          } catch {
+            // Offline or cancelled: the frames that did arrive still play
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: 6 }, worker))
+    }
+
+    let idleId = 0
+    const idle = typeof window.requestIdleCallback === 'function'
+    const image = new window.Image()
+    image.src = framePath(0, dir)
+    image.decode().then(
+      () => {
+        if (cancelled) return
+        first = image
+        if (drawn < 0) draw(0)
+        if (count < 2) return
+        idleId = idle ? window.requestIdleCallback(() => void loadRest()) : window.setTimeout(loadRest, 600)
+      },
+      () => {}
+    )
+
+    display = target = Math.min(last, Math.max(0, src.get() * last))
+    const stop = src.on('change', follow)
+    const size = new ResizeObserver(() => draw(Math.max(0, drawn)))
+    size.observe(canvas)
     return () => {
       cancelled = true
+      stop()
+      size.disconnect()
       cancelAnimationFrame(raf)
-      if (!idle) window.clearTimeout(idleId)
+      if (idle) window.cancelIdleCallback(idleId)
+      else window.clearTimeout(idleId)
+      ready.forEach((bitmap) => bitmap.close())
+      ready.clear()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Repaint the current frame on resize; retarget face focus for mobile vs desktop.
-  useEffect(() => {
-    const onResize = () => {
-      focusRef.current = isMobileViewport() ? FOCUS.mobile : FOCUS.desktop
-      draw(currentRef.current < 0 ? 0 : currentRef.current)
-    }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Update the scroll target; the rAF loop eases toward it.
-  useMotionValueEvent(src, 'change', (p) => {
-    const last = imagesRef.current.length - 1
-    if (last <= 0) return
-    targetRef.current = Math.min(last, Math.max(0, p * last))
-    if (!rafRef.current) rafRef.current = requestAnimationFrame(tick)
-  })
-
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), [])
+  }, [src])
 
   return <canvas ref={canvasRef} className="h-full w-full" aria-hidden />
 }

@@ -4,17 +4,13 @@ import {
   motion,
   useScroll,
   useTransform,
-  useReducedMotion,
+  type MotionStyle,
   type MotionValue,
 } from 'framer-motion'
 import { useRef, type ReactNode } from 'react'
-import Link from 'next/link'
 import {
   FiArrowDown,
-  FiArrowUpRight,
   FiBriefcase,
-  FiFileText,
-  FiFolder,
   FiGithub,
   FiLinkedin,
   FiMail,
@@ -23,11 +19,12 @@ import { useTheme } from '@/contexts/ThemeContext'
 import Counter from './Counter'
 import HeroFrames from './HeroFrames'
 import Magnetic from './Magnetic'
+import { useStill } from '@/lib/useStill'
 
 const stats = [
-  { value: 4, suffix: '', label: 'Professional roles' },
-  { value: 3, suffix: '', label: 'Internal systems delivered' },
-  { value: 10, suffix: '+', label: 'Live demos and prototypes' },
+  { value: 15, suffix: '', label: 'Projects built' },
+  { value: 10, suffix: '', label: 'Live to try now' },
+  { value: 4, suffix: '', label: 'Work roles' },
 ]
 
 const iconLinks = [
@@ -35,16 +32,13 @@ const iconLinks = [
     label: 'LinkedIn',
     href: 'https://www.linkedin.com/in/sheena-mae-arquillo-05b169399',
     icon: FiLinkedin,
-    external: true,
   },
-  { label: 'GitHub', href: 'https://github.com/ShinArquillo', icon: FiGithub, external: true },
+  { label: 'GitHub', href: 'https://github.com/22-36829', icon: FiGithub },
   {
     label: 'OnlineJobs.ph',
     href: 'https://v2.onlinejobs.ph/jobseekers/info/4694400',
     icon: FiBriefcase,
-    external: true,
   },
-  { label: 'Projects', href: '#projects', icon: FiFolder, external: false },
 ] as const
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -55,7 +49,7 @@ const ease = [0.22, 1, 0.36, 1] as const
  * visible above it; on wider screens it centres beside the portrait.
  */
 const stageShell =
-  'absolute inset-0 flex items-end px-5 pb-[5.75rem] pt-[5.5rem] sm:px-6 md:items-center md:px-10 md:py-28 lg:max-w-[min(100%,44rem)] lg:pr-8'
+  'absolute inset-0 flex items-end px-5 pb-8 pt-[5.5rem] sm:px-6 md:items-center md:px-10 md:py-28 lg:max-w-[min(100%,44rem)] lg:pr-8'
 
 function Intro() {
   return (
@@ -64,14 +58,14 @@ function Intro() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease }}
-        className="mb-5 inline-flex max-w-full items-center gap-2.5 rounded-full border border-line bg-paper-raised/70 px-3.5 py-1.5 backdrop-blur-sm md:mb-7"
+        className="hero-badge mb-5 inline-flex max-w-full items-center gap-2.5 rounded-full border border-line bg-paper-raised/70 px-3.5 py-1.5 backdrop-blur-sm md:mb-7"
       >
         <span className="relative flex h-1.5 w-1.5 shrink-0">
           <span className="absolute inline-flex h-full w-full animate-pulse-ring rounded-full bg-accent" />
           <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
         </span>
         <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-          Open to full-time · Onsite, hybrid, or remote
+          Open to full-time<span className="hidden lg:inline"> · Onsite, hybrid, or remote</span>
         </span>
       </motion.div>
 
@@ -82,47 +76,26 @@ function Intro() {
         className="hero-title t-hero pb-3"
       >
         <span className="block whitespace-nowrap">Sheena Mae</span>
-        <span className="relative inline-block whitespace-nowrap">
-          Arquillo
-          <motion.span
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 0.9, delay: 0.55, ease }}
-            className="absolute -bottom-2 left-0 h-[3px] w-full origin-left rounded-full bg-accent"
-          />
-        </span>
+        <span className="block whitespace-nowrap">Arquillo</span>
       </motion.h1>
-
-      <motion.p
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.16, ease }}
-        className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11.5px] uppercase tracking-[0.14em] text-muted md:mt-8"
-      >
-        <span className="text-ink">Full-Stack Developer</span>
-        <span className="text-accent-text">/</span>
-        <span className="text-ink">Data Analyst</span>
-        <span className="text-accent-text">/</span>
-        <span className="text-ink">Project Lead</span>
-      </motion.p>
 
       <motion.p
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.22, ease }}
-        className="t-lede mt-4 max-w-[30ch] text-ink md:mt-6"
+        transition={{ duration: 0.7, delay: 0.16, ease }}
+        className="t-lede mt-4 max-w-[27ch] text-ink md:mt-6"
       >
-        I build production software and turn data into decisions.
+        I build websites, online stores, and business systems.
       </motion.p>
 
       <motion.p
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.28, ease }}
-        className="mt-3 max-w-[46ch] text-[0.9rem] leading-relaxed text-muted md:mt-4 md:text-[0.95rem]"
+        transition={{ duration: 0.7, delay: 0.24, ease }}
+        className="mt-3 max-w-[42ch] leading-relaxed md:max-lg:max-w-[19rem] text-muted md:mt-4 md:text-lg"
       >
-        At Tee Vision Printing I work on the live storefront, internal tools, Chrome extensions, and
-        Google Ads. I also lead client commissions from scope through production deployment.
+        Full-stack developer and data analyst with 15 projects so far, for clients in the
+        Philippines, the US, and Dubai.
       </motion.p>
 
       <motion.div
@@ -132,32 +105,18 @@ function Intro() {
         className="relative z-20 mt-6 flex flex-wrap items-center gap-3 md:mt-9"
       >
         <Magnetic strength={8}>
-          <a href="mailto:arquillosheenamae@gmail.com" className="btn-primary group">
-            <FiMail className="text-sm" aria-hidden />
-            Get in touch
-            <FiArrowUpRight
-              className="text-sm transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          <a href="#projects" className="btn-primary group max-sm:!px-4">
+            See my projects
+            <FiArrowDown
+              className="text-sm transition-transform duration-300 group-hover:translate-y-0.5"
               aria-hidden
             />
           </a>
         </Magnetic>
         <Magnetic strength={8}>
-          <Link href="/resume" className="btn-ghost group">
-            <FiFileText className="text-sm" aria-hidden />
-            Resume
-            <FiArrowUpRight
-              className="text-sm opacity-70 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              aria-hidden
-            />
-          </Link>
-        </Magnetic>
-        <Magnetic strength={8} className="hidden sm:inline-flex">
-          <a href="#experience" className="btn-ghost group">
-            Experience
-            <FiArrowDown
-              className="text-sm opacity-70 transition-transform duration-300 group-hover:translate-y-0.5"
-              aria-hidden
-            />
+          <a href="mailto:arquillosheenamae@gmail.com" className="btn-ghost max-sm:!px-4">
+            <FiMail className="text-sm" aria-hidden />
+            Email me
           </a>
         </Magnetic>
       </motion.div>
@@ -166,16 +125,17 @@ function Intro() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.42 }}
-        aria-label="Profiles and sections"
+        aria-label="Profiles"
         className="relative z-20 mt-5 md:mt-7"
       >
         <ul className="flex items-center gap-2.5">
-          {iconLinks.map(({ label, href, icon: Icon, external }) => (
+          {iconLinks.map(({ label, href, icon: Icon }) => (
             <li key={label}>
               <Magnetic strength={6}>
                 <a
                   href={href}
-                  {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label={label}
                   title={label}
                   className="icon-btn"
@@ -191,81 +151,39 @@ function Intro() {
   )
 }
 
-const proofRows = [
+const work = [
   {
-    k: 'Current',
-    v: (
-      <>
-        Full-stack developer at Tee Vision Printing (remote), on the live storefront{' '}
-        <a
-          href="https://www.teevisionprinting.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="link-line"
-        >
-          teevisionprinting.com
-        </a>
-      </>
-    ),
+    k: 'Tee Vision Printing',
+    v: 'Main website, School Vision, sales HQ, staff and ads portals, and an expense logger.',
   },
-  {
-    k: 'Systems',
-    v: 'Employee Portal PWA · Ads and SEO operations portal · CRM and authentication · Chrome extensions',
-  },
-  { k: 'Growth', v: 'Google Ads · conversion tracking · Microsoft Clarity · technical SEO' },
-  { k: 'Background', v: 'Tech Executive Labs (Bookside) · client commissions · university capstone' },
+  { k: 'Clients', v: 'DFB Smart Shop, FurFriends, and Doctors Dose.' },
+  { k: 'School and internship', v: 'Phoebe pharmacy system, Bookside, SaveME, and more.' },
 ]
 
 function Proof() {
   return (
-    <div className="relative z-10 w-full max-w-[38rem]">
-      <p className="eyebrow">Proof points</p>
+    <div className="relative z-10 w-full max-w-[36rem] max-md:pb-20 md:max-lg:max-w-[23rem]">
+      <h2 className="t-lede text-ink">What I have built so far</h2>
 
       <div className="mt-6 grid grid-cols-3 gap-4 md:mt-8 md:gap-8">
-        {stats.map((s, i) => (
-          <motion.div
-            key={s.label}
-            className="min-w-0 border-t border-line pt-3 md:pt-4"
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.08, duration: 0.55, ease }}
-          >
-            <div className="t-display text-[2.25rem] font-bold leading-none text-ink md:text-6xl">
+        {stats.map((s) => (
+          <div key={s.label} className="min-w-0">
+            <div className="t-display text-[2.75rem] font-bold lining-nums leading-none text-ink md:text-7xl">
               <Counter value={s.value} suffix={s.suffix} />
             </div>
-            <div className="mt-2 max-w-[9rem] font-mono text-[11px] uppercase leading-snug tracking-[0.12em] text-muted md:mt-3">
-              {s.label}
-            </div>
-          </motion.div>
+            <div className="mt-2 text-sm leading-snug text-muted md:text-base">{s.label}</div>
+          </div>
         ))}
       </div>
 
-      <dl className="mt-6 max-w-lg space-y-2.5 border-t border-line pt-5 text-[0.9rem] leading-relaxed text-muted md:mt-9 md:space-y-3.5 md:pt-7 md:text-[0.95rem]">
-        {proofRows.map((row) => (
-          <div key={row.k} className="grid grid-cols-[5.5rem_1fr] gap-3 md:grid-cols-[6.5rem_1fr]">
-            <dt className="pt-[0.3em] font-mono text-[11px] uppercase tracking-[0.14em] text-accent-text">
-              {row.k}
-            </dt>
-            <dd>{row.v}</dd>
+      <dl className="mt-8 space-y-4 md:mt-10 md:space-y-5">
+        {work.map((row) => (
+          <div key={row.k} className="max-md:last:hidden">
+            <dt className="font-bold text-ink">{row.k}</dt>
+            <dd className="mt-0.5 leading-relaxed text-muted">{row.v}</dd>
           </div>
         ))}
       </dl>
-
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 md:mt-7">
-        <a
-          href="#experience"
-          className="link-line py-2 font-mono text-[11.5px] uppercase tracking-[0.14em]"
-        >
-          See experience <FiArrowUpRight className="text-xs" />
-        </a>
-        <a
-          href="#projects"
-          className="link-line py-2 font-mono text-[11.5px] uppercase tracking-[0.14em]"
-        >
-          Browse projects <FiArrowUpRight className="text-xs" />
-        </a>
-      </div>
     </div>
   )
 }
@@ -319,36 +237,12 @@ function Sun() {
 
 function Backdrop({ progress }: { progress?: MotionValue<number> }) {
   return (
-    <div className="absolute inset-0 overflow-hidden bg-paper">
-      {progress ? (
-        <BackdropFrames progress={progress} />
-      ) : (
-        <div className="hero-frame-mask absolute inset-0">
-          <HeroFrames />
-        </div>
-      )}
-      {/* Desktop: fade the left column so copy sits on paper, not on the portrait */}
-      <div className="absolute inset-0 hidden bg-gradient-to-r from-paper from-[8%] via-paper/80 via-[42%] to-transparent to-[70%] md:block" />
-      <div className="absolute inset-y-0 left-0 hidden w-[min(48%,34rem)] bg-gradient-to-r from-paper via-paper/40 to-transparent md:block" />
-      {/* Mobile: solid scrim under the bottom-anchored copy */}
-      <div className="absolute inset-0 bg-gradient-to-t from-paper from-[18%] via-paper/85 via-[48%] to-paper/10 md:from-paper/50 md:via-transparent md:to-paper/30" />
-    </div>
-  )
-}
-
-function BackdropFrames({ progress }: { progress: MotionValue<number> }) {
-  const scale = useTransform(progress, [0, 1], [1, 1.06])
-  const dim = useTransform(progress, [0, 1], [0, 0.12])
-  return (
-    <>
-      <motion.div
-        className="hero-frame-mask absolute inset-0 will-change-transform"
-        style={{ scale }}
-      >
+    <div className="hero-dissolve absolute inset-0 overflow-hidden bg-paper">
+      <div className="hero-frame-mask absolute inset-0">
         <HeroFrames progress={progress} />
-      </motion.div>
-      <motion.div className="pointer-events-none absolute inset-0 bg-ink" style={{ opacity: dim }} />
-    </>
+      </div>
+      <div className="hero-veil hidden md:block" />
+    </div>
   )
 }
 
@@ -375,18 +269,21 @@ function Stage({
 
 export default function Hero() {
   const ref = useRef<HTMLDivElement>(null)
-  const reduce = useReducedMotion()
+  const reduce = useStill()
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start start', 'end end'],
   })
 
-  const introOpacity = useTransform(scrollYProgress, [0, 0.4, 0.55], [1, 1, 0])
-  const proofOpacity = useTransform(scrollYProgress, [0.45, 0.62], [0, 1])
+  // Never quite zero: the browser then paints both texts ahead, not in mid-scroll
+  const introOpacity = useTransform(scrollYProgress, [0, 0.4, 0.55], [1, 1, 0.001])
+  const proofOpacity = useTransform(scrollYProgress, [0.45, 0.62], [0.001, 1])
   const introY = useTransform(scrollYProgress, [0, 0.55], [0, -40])
   const proofY = useTransform(scrollYProgress, [0.45, 1], [32, -14])
   const cueOpacity = useTransform(scrollYProgress, [0, 0.18, 0.3], [1, 1, 0])
   const railFill = useTransform(scrollYProgress, [0, 1], [0, 1])
+  // Used only where Experience fades in on the same spot (see .hero-leave)
+  const leave = useTransform(scrollYProgress, [0.8, 1], [0, 1])
 
   const introPE = useTransform(introOpacity, (v) => (v > 0.45 ? 'auto' : 'none'))
   const proofPE = useTransform(proofOpacity, (v) => (v > 0.45 ? 'auto' : 'none'))
@@ -410,7 +307,10 @@ export default function Hero() {
 
   return (
     <section id="home" ref={ref} className="relative h-[180svh]">
-      <div className="sticky top-0 h-svh overflow-hidden">
+      <motion.div
+        className="hero-leave sticky top-0 h-svh overflow-hidden"
+        style={{ '--leave': leave } as MotionStyle}
+      >
         <Backdrop progress={scrollYProgress} />
 
         <div className="relative z-20 mx-auto h-full max-w-container">
@@ -448,7 +348,7 @@ export default function Hero() {
             transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
           />
         </motion.div>
-      </div>
+      </motion.div>
     </section>
   )
 }

@@ -1,7 +1,8 @@
 'use client'
 
-import { motion, useMotionValue, useSpring, useReducedMotion } from 'framer-motion'
+import { motion, useMotionValue, useSpring } from 'framer-motion'
 import { useRef, type ReactNode } from 'react'
+import { useStill } from '@/lib/useStill'
 
 interface MagneticProps {
   children: ReactNode
@@ -13,7 +14,7 @@ interface MagneticProps {
 /** Wraps an element so it leans toward the pointer, then springs back. */
 export default function Magnetic({ children, className = '', strength = 10 }: MagneticProps) {
   const ref = useRef<HTMLDivElement>(null)
-  const reduce = useReducedMotion()
+  const reduce = useStill()
   const x = useMotionValue(0)
   const y = useMotionValue(0)
   const sx = useSpring(x, { stiffness: 260, damping: 18, mass: 0.4 })

@@ -1,106 +1,78 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { FiArrowUpRight } from 'react-icons/fi'
-import Magnetic from './Magnetic'
-import ParallaxImage from './ParallaxImage'
-import ScrollText from './ScrollText'
+import { useEffect, useRef, useState } from 'react'
+import Education from './Education'
+import ReadAlong from './ReadAlong'
 import SectionShell from './SectionShell'
+import SmartImage from './SmartImage'
 
-const ease = [0.22, 1, 0.36, 1] as const
-
-const facts = [
-  { k: 'Base', v: 'Batangas, Philippines' },
-  { k: 'Looking for', v: 'Full-stack or data analyst · onsite, hybrid, or remote' },
+/** In order: looking away, turning, facing you. */
+const photos = [
+  '/images/22ccee28-34a1-45a6-828a-0a4fdd00255b.jpg',
+  '/images/37121718-8e92-44c1-876b-cc52e0d7cfff.jpg',
+  '/images/725ec9cb-976f-43cc-9284-982c3b5a25c6.jpg',
 ]
 
+/** One screen: a portrait that turns to face the reader as it scrolls up, beside
+    a column of text of the same height. */
 export default function Background() {
+  const [turn, setTurn] = useState(0)
+  const portraitRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const el = portraitRef.current
+    if (!el) return
+    const update = () => {
+      const { top, height } = el.getBoundingClientRect()
+      // Where the middle of the portrait is on the screen: 1 at the bottom, 0 at the top
+      const at = (top + height / 2) / window.innerHeight
+      setTurn(at > 0.82 ? 0 : at > 0.64 ? 1 : 2)
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+
   return (
-    <SectionShell id="about" index="04" title="About" eyebrow="Profile" layout="stacked">
-      <div className="grid gap-14 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-20">
-        <div>
-          <ScrollText
-            text="I like owning a build from scope through UAT, not just a single layer. That means shipping the interface, the service behind it, and the reporting that proves it worked."
-            className="t-lede max-w-[24ch] text-ink md:max-w-[26ch] md:text-[1.75rem]"
-          />
-
-          <motion.p
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-10% 0px' }}
-            transition={{ duration: 0.7, ease }}
-            className="mt-8 max-w-prose text-sm leading-relaxed text-muted md:text-base"
-          >
-            Outside Tee Vision Printing I take on client commissions through production deployment,
-            including DFB Smart Shop. Automated Sales and Inventory is my university capstone, also
-            shipped to production.
-          </motion.p>
-
-          <dl className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
-            {facts.map((f, i) => (
-              <motion.div
-                key={f.k}
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true, margin: '-8% 0px' }}
-                transition={{ duration: 0.5, delay: i * 0.06 }}
-                className="bg-paper-raised/80 p-5 transition-colors duration-300 hover:bg-[color-mix(in_srgb,var(--accent)_7%,var(--bg-solid))]"
-              >
-                <dt className="label">{f.k}</dt>
-                <dd className="mt-2 text-sm text-ink">{f.v}</dd>
-              </motion.div>
-            ))}
-          </dl>
-
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Magnetic strength={8}>
-              <a href="mailto:arquillosheenamae@gmail.com" className="btn-primary group">
-                Get in touch
-                <FiArrowUpRight className="text-sm transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
-            </Magnetic>
-            <Magnetic strength={8}>
-              <a
-                href="https://www.linkedin.com/in/sheena-mae-arquillo-05b169399"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-ghost group"
-              >
-                LinkedIn
-                <FiArrowUpRight className="text-sm transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
-            </Magnetic>
-          </div>
+    <SectionShell id="about" title="About">
+      <div className="grid gap-10 lg:grid-cols-[5fr_7fr] lg:gap-16">
+        <div ref={portraitRef} className="portrait">
+          {photos.map((src, i) => (
+            <div key={src} className={`portrait-frame ${i <= turn ? 'is-active' : ''}`}>
+              <SmartImage
+                src={src}
+                alt={i ? '' : 'Sheena Mae Arquillo in a wide straw hat and black coat'}
+                fill
+                className="object-cover"
+                sizes="(max-width: 1023px) 100vw, 460px"
+              />
+            </div>
+          ))}
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-10% 0px' }}
-          transition={{ duration: 0.8, ease }}
-          className="relative mx-auto w-full max-w-sm lg:max-w-none"
-        >
-          <div className="relative z-10">
-            <ParallaxImage
-              src="/images/37121718-8e92-44c1-876b-cc52e0d7cfff.jpg"
-              alt="Sheena Mae Arquillo"
-              aspect="aspect-[4/5]"
-              caption="01"
-            />
-          </div>
-          <div className="relative z-20 -mt-16 ml-auto w-[62%] sm:-mt-20">
-            <ParallaxImage
-              src="/images/725ec9cb-976f-43cc-9284-982c3b5a25c6.jpg"
-              alt="Sheena Mae Arquillo"
-              aspect="aspect-[3/4]"
-              caption="02"
-            />
-          </div>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--accent)_38%,transparent),transparent_70%)] blur-2xl md:h-40 md:w-40"
+        <div className="flex flex-col gap-8 lg:justify-between">
+          <ReadAlong
+            text="I deliver complete web projects, from planning and design to launch."
+            className="font-display text-[2rem] font-bold leading-[1.15] tracking-tight md:text-5xl md:leading-[1.12]"
           />
-        </motion.div>
+          <p className="text-lg text-muted lg:text-xl lg:leading-relaxed">
+            I design interfaces, develop the systems behind them, and prepare the reports that measure
+            their results. My background in customer service taught me to begin every project with its users.
+          </p>
+          <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
+            <Education />
+            <div>
+              <dt className="t-small">Based in</dt>
+              <dd className="mt-1 font-semibold">Batangas, Philippines</dd>
+            </div>
+            <div>
+              <dt className="t-small">Looking for</dt>
+              <dd className="mt-1 font-semibold">
+                Full-stack or data analyst roles, onsite, hybrid, or remote
+              </dd>
+            </div>
+          </dl>
+        </div>
       </div>
     </SectionShell>
   )

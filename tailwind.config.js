@@ -28,7 +28,7 @@ module.exports = {
         mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       maxWidth: {
-        container: '1320px',
+        container: '1200px',
         prose: '62ch',
       },
       transitionTimingFunction: {

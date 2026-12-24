@@ -1,7 +1,8 @@
 'use client'
 
-import { motion, useInView, useReducedMotion } from 'framer-motion'
+import { motion, useInView } from 'framer-motion'
 import { useRef } from 'react'
+import { useStill } from '@/lib/useStill'
 
 interface AnimatedHeadingProps {
   text: string
@@ -17,7 +18,7 @@ interface AnimatedHeadingProps {
  */
 export default function AnimatedHeading({ text, className = '' }: AnimatedHeadingProps) {
   const ref = useRef<HTMLHeadingElement>(null)
-  const reduce = useReducedMotion()
+  const reduce = useStill()
   const inView = useInView(ref, { once: true, margin: '-10% 0px -10% 0px' })
   const words = text.split(' ')
 

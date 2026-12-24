@@ -2,60 +2,102 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Day ─────────────────────────────────────── */
+/* ── Design rules ─────────────────────────────────────────────────────
+   Spacing   4 / 8 / 12 / 16 / 20 / 24 / 32 / 48 / 80 / 112 only.
+   Radius    Buttons are pills. Panels 28px; anything nested inside a panel
+             uses panel radius minus the padding, so corners stay parallel.
+   Targets   48px buttons, 44px minimum for links. Whole project cards click.
+   Glass     Content sits on .glass over the moving sky, never on bare sky.
+             Exceptions: section headings, Experience, Skills, About, Education
+             and the closing contact block, which are open.
+             Only small fixed surfaces blur: blur over a moving canvas is
+             recomputed every frame.
+   Buttons   Neumorphic: soft and raised, pressed in when active. No thick
+             edges, bevels or textures.
+             A hairline keeps the edge visible for low-contrast screens.
+             Shadows are light and warm; never grey or brown on day.
+   Colour    Gold means "main action" or "you are here", nothing else.
+   Note      Theme colours are plain CSS variables, so Tailwind opacity
+             suffixes (bg-paper/80) do not work on them.
+   ------------------------------------------------------------------- */
 :root {
-  --bg: #f7f5f0;
-  --bg-solid: #fffcf7;
-  --ink: #1a140e;
-  --muted: #6a5c4d;
-  --line: rgba(26, 20, 14, 0.1);
-  --line-strong: rgba(26, 20, 14, 0.18);
-  --accent: #f0b400;
+  --bg: #fffcf3;
+  --bg-solid: #ffffff;
+  --ink: #1a1815;
+  --muted: #514d45;
+  --glow: rgba(255, 205, 70, 0.5);
+  --dusk: #ffefb9;
+  --line: rgba(60, 48, 10, 0.12);
+  --line-strong: rgba(60, 48, 10, 0.28);
+  --glass: rgba(255, 255, 255, 0.66);
+  --glass-stage: rgba(255, 255, 255, 0.88);
+  --glass-edge: #ffffff;
+  --glass-shadow: 0 0 0 1px rgba(90, 72, 20, 0.07), 0 14px 36px -18px rgba(90, 72, 20, 0.22);
+  --accent: #ffc51f;
+  --accent-hover: #ffd44a;
+  /* Gold that passes 4.5:1 as text. Fills keep --accent. */
+  --accent-text: #7a4e0a;
+  --accent-ink: #171512;
   --accent-2: #a66b1a;
-  /* Gold that passes 4.5:1 as small text on paper. Fills keep --accent. */
-  --accent-text: #8a5a0f;
-  --accent-ink: #1a140e;
-  --glass-bg: rgba(255, 252, 247, 0.64);
-  --glass-solid: rgba(255, 252, 247, 0.9);
-  --glass-edge: rgba(26, 20, 14, 0.08);
-  --glass-hi: rgba(255, 255, 255, 0.95);
-  --glow-1: rgba(240, 180, 0, 0.22);
-  --glow-2: rgba(166, 107, 26, 0.12);
-  --glow-3: rgba(240, 180, 0, 0.08);
-  --title-halo: rgba(247, 245, 240, 0.92);
-  --surface: rgba(255, 252, 247, 0.72);
-  --surface-hover: rgba(255, 252, 247, 0.96);
-  --shadow-card: 0 1px 2px rgba(26, 20, 14, 0.04), 0 18px 46px -28px rgba(26, 20, 14, 0.32);
-  --shadow-lift: 0 2px 6px rgba(26, 20, 14, 0.05), 0 30px 70px -34px rgba(26, 20, 14, 0.42);
-  --grain-opacity: 0.035;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ── Night ───────────────────────────────────── */
+/* Neumorphic surfaces. The resume page is always white, so it keeps the day set. */
+:root,
+.resume-page {
+  --neu: #ffffff;
+  --neu-edge: rgba(90, 72, 20, 0.08);
+  /* A flat, bright face; one crisp solid edge on the far side from the light (top
+     left); one soft shadow the same way. No gradients, no blurred inner shading,
+     no white outer shadow: on yellow those read as dirt or as a glow. */
+  --neu-out: inset -2px -3px 0 #efe4c8, 6px 7px 14px -2px rgba(150, 110, 20, 0.3);
+  --bar: 0 1px 2px rgba(70, 60, 40, 0.07), 0 10px 24px -10px rgba(70, 60, 40, 0.2);
+  /* Selected: a smooth well, shaded on the light side and lit on the far side. No outer rim. */
+  --track: inset 2px 2px 5px rgba(70, 60, 40, 0.16), inset -2px -2px 4px #ffffff;
+  --well: inset 3px 3px 7px rgba(168, 104, 0, 0.5), inset -3px -3px 7px rgba(255, 238, 170, 0.75);
+  --neu-near: inset -1px -2px 0 #efe4c8, 2px 3px 7px -1px rgba(150, 110, 20, 0.3);
+  --neu-in: inset 3px 3px 6px rgba(150, 110, 20, 0.3), inset -1px -1px 0 #ffffff;
+  --gold: #ffd03a;
+  --gold-out: inset -2px -3px 0 #f0b21a, inset 2px 2px 0 #ffe27c, 6px 7px 14px -2px rgba(150, 100, 0, 0.34);
+  --gold-near: inset -1px -2px 0 #f0b21a, inset 1px 1px 0 #ffe27c, 2px 3px 7px -1px rgba(150, 100, 0, 0.34);
+  --gold-in: inset 3px 3px 5px rgba(190, 125, 0, 0.45), inset -1px -1px 0 #ffe27c;
+  --groove: #fbf5e4;
+  --soil: #cbc97f;
+  --skeleton: #fbf6e8;
+  --skeleton-hi: #ffffff;
+}
+
 .dark {
-  --bg: #12100c;
-  --bg-solid: #1a1610;
-  --ink: #f5efe4;
-  --muted: #a89880;
-  --line: rgba(245, 239, 228, 0.1);
-  --line-strong: rgba(245, 239, 228, 0.2);
-  --accent: #ffd000;
-  --accent-2: #e8a84a;
-  --accent-text: #ffd000;
-  --accent-ink: #1a140e;
-  --glass-bg: rgba(26, 22, 16, 0.55);
-  --glass-solid: rgba(26, 22, 16, 0.9);
-  --glass-edge: rgba(245, 239, 228, 0.1);
-  --glass-hi: rgba(255, 255, 255, 0.05);
-  --glow-1: rgba(255, 208, 0, 0.16);
-  --glow-2: rgba(232, 168, 74, 0.12);
-  --glow-3: rgba(255, 208, 0, 0.06);
-  --title-halo: rgba(0, 0, 0, 0.45);
-  --surface: rgba(26, 22, 16, 0.6);
-  --surface-hover: rgba(32, 27, 20, 0.92);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 50px -30px rgba(0, 0, 0, 0.8);
-  --shadow-lift: 0 2px 8px rgba(0, 0, 0, 0.5), 0 34px 80px -36px rgba(0, 0, 0, 0.9);
-  --grain-opacity: 0.05;
+  --neu: #1a2436;
+  --neu-edge: rgba(200, 220, 245, 0.12);
+  --neu-out: inset -2px -3px 0 #0e1625, inset 1px 1px 0 #34435f, 6px 7px 14px -2px rgba(0, 0, 0, 0.6);
+  --bar: inset 0 0 0 1px rgba(200, 220, 245, 0.08), 0 10px 24px -10px rgba(0, 0, 0, 0.7);
+  --track: inset 2px 2px 5px rgba(0, 0, 0, 0.5), inset -1px -1px 3px rgba(190, 212, 245, 0.1);
+  --well: inset 3px 3px 7px rgba(140, 84, 0, 0.6), inset -3px -3px 7px rgba(255, 232, 150, 0.6);
+  --neu-near: inset -1px -2px 0 #0e1625, inset 1px 1px 0 #34435f, 2px 3px 7px -1px rgba(0, 0, 0, 0.6);
+  --neu-in: inset 3px 3px 6px rgba(0, 0, 0, 0.55), inset -1px -1px 0 #34435f;
+  --gold-out: inset -2px -3px 0 #d99a08, inset 2px 2px 0 #ffe27c, 6px 7px 14px -2px rgba(0, 0, 0, 0.6);
+  --gold-near: inset -1px -2px 0 #d99a08, inset 1px 1px 0 #ffe27c, 2px 3px 7px -1px rgba(0, 0, 0, 0.6);
+  --groove: #131c2c;
+  --soil: #23404f;
+  --skeleton: #1c2840;
+  --skeleton-hi: #2a3853;
+  --bg: #111826;
+  --bg-solid: #16233a;
+  --ink: #f1f4f8;
+  --muted: #b9c4d2;
+  --glow: rgba(255, 200, 20, 0.13);
+  --dusk: #1c2a44;
+  --line: rgba(200, 220, 245, 0.15);
+  --line-strong: rgba(200, 220, 245, 0.32);
+  --glass: rgba(20, 34, 56, 0.62);
+  --glass-stage: rgba(24, 40, 65, 0.82);
+  --glass-edge: rgba(200, 220, 245, 0.2);
+  --glass-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.7);
+  --accent: #ffc814;
+  --accent-hover: #ffd54d;
+  --accent-text: #ffc814;
+  --accent-ink: #171512;
 }
 
 * {
@@ -65,10 +107,8 @@
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
-
 html.lenis,
 html.lenis body {
   height: auto;
@@ -87,38 +127,11 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
-  font-feature-settings: 'ss01' on, 'kern' on;
+  font-size: 1rem;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
-  letter-spacing: -0.011em;
-  transition: background-color 0.45s var(--ease-out), color 0.45s var(--ease-out);
-}
-
-/* Ambient warm light */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  background:
-    radial-gradient(52% 40% at 8% 0%, var(--glow-1), transparent 60%),
-    radial-gradient(40% 34% at 92% 10%, var(--glow-2), transparent 62%),
-    radial-gradient(50% 28% at 50% 100%, var(--glow-3), transparent 55%);
-}
-
-/* Paper grain: keeps the warm palette from looking flat/digital */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  /* Plain alpha, no blend mode: blending a full-viewport fixed layer would
-     force the whole page into a blend group and stall scroll repaints. */
-  opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 ::selection {
@@ -126,82 +139,873 @@ body::after {
   color: var(--accent-ink);
 }
 
+p,
+li {
+  text-wrap: pretty;
+}
+
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
 }
 
-section[id] {
-  scroll-margin-top: 6.5rem;
+.sky-fallback {
+  background: linear-gradient(#fffefb, #fff6dc);
+}
+.dark .sky-fallback {
+  background: linear-gradient(#0e1420, #161f30);
 }
 
-/* Keyboard users: first tab stop jumps past the fixed header and hero. */
+/* Mask reveal. Only hides content when scripts run (html.js), so the page is
+   complete without them. */
+.js .reveal {
+  clip-path: inset(0 0 100% 0 round 28px);
+  transform: translateY(24px);
+  transition: clip-path 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+}
+.js .reveal.is-shown {
+  /* Negative insets leave room for shadows and focus rings */
+  clip-path: inset(-48px -48px -48px -48px round 28px);
+  transform: none;
+}
+
 .skip-link {
   position: fixed;
   top: 0.75rem;
   left: 0.75rem;
   z-index: 100;
   transform: translateY(-200%);
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  padding: 0.6rem 1rem;
-  font-family: var(--font-mono), monospace;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  transition: transform 0.2s var(--ease-out);
 }
 .skip-link:focus-visible {
-  transform: translateY(0);
+  transform: none;
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-container px-5 md:px-8;
+  }
+  .section {
+    @apply pb-12 pt-28 md:py-28;
+  }
+
+  .t-big {
+    @apply font-display font-bold;
+    font-size: clamp(2.25rem, 6vw, 5rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    margin-left: -0.05em;
+  }
+
+  /* ── Glass ── */
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+  /* Sits over the hero photo, so it needs a stronger tint to stay readable */
+  .header-glass {
+    background: color-mix(in srgb, var(--bg-solid) 96%, transparent);
+    border: 0;
+    box-shadow: var(--bar);
+  }
+  .panel {
+    @apply rounded-[1.75rem] p-5 md:p-8;
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+  }
+
+  /* ── Stage focus ── */
+  .stage .panel {
+    transform: scale(0.975);
+    transition: transform 0.7s var(--ease-out), background-color 0.7s var(--ease-out),
+      opacity 0.3s var(--ease-out);
+  }
+  .stage.on-stage .panel {
+    transform: none;
+    background: var(--glass-stage);
+  }
+
+  /* Shared two-column row. Every section hangs off the same left edge and
+     the same content edge. */
+  .row {
+    @apply grid gap-4 border-t border-line py-8 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8;
+  }
+  .row:first-child {
+    @apply border-t-0 pt-0;
+  }
+  .row:last-child {
+    @apply pb-0;
+  }
+
+  /* ── Type ── */
+  .t-section {
+    @apply font-display font-bold;
+    font-size: clamp(1.875rem, 3.2vw, 2.5rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .t-small {
+    @apply text-sm text-muted;
+  }
+
+  /* ── Controls ── */
+  .btn {
+    @apply inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 text-[0.9375rem] font-semibold;
+    box-shadow: var(--neu-out);
+    transition: box-shadow 0.25s var(--ease-out);
+  }
+  .btn-primary {
+    background: var(--gold);
+    color: var(--accent-ink);
+    box-shadow: var(--gold-out);
+  }
+  .btn-secondary {
+    background: var(--neu);
+    color: var(--ink);
+  }
+  .btn:hover {
+    box-shadow: var(--neu-near);
+  }
+  .btn-primary:hover {
+    box-shadow: var(--gold-near);
+  }
+  .btn:active,
+  .btn[aria-expanded='true'] {
+    box-shadow: var(--neu-in);
+  }
+  .btn-primary:active,
+  .btn-primary[aria-expanded='true'] {
+    box-shadow: var(--well);
+  }
+  /* Menu and side rail: flat words, and one gold well that glides to the current one */
+  .nav-item {
+    @apply rounded-full font-semibold text-muted;
+    transition: color 0.35s;
+  }
+  .nav-item:hover {
+    @apply text-ink;
+  }
+  .nav-item[aria-current] {
+    color: var(--accent-ink);
+  }
+  .marker {
+    position: absolute;
+    border-radius: 999px;
+    background: #fdc21d;
+    box-shadow: var(--well);
+    transition: transform 0.7s cubic-bezier(0.45, 0, 0.15, 1), width 0.7s cubic-bezier(0.45, 0, 0.15, 1),
+      opacity 0.35s;
+  }
+  .btn-icon {
+    @apply w-12 px-0 text-lg;
+  }
+  .btn:disabled {
+    @apply pointer-events-none opacity-40;
+  }
+
+  .link {
+    @apply inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-1 underline-offset-4 transition-colors duration-150;
+    text-decoration-color: var(--line-strong);
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* ── Technical skills: tool logos on soft keys ── */
+  .tool {
+    @apply flex flex-col items-center gap-3 px-0.5 pb-4 text-center font-semibold;
+    /* The reveal mask must not cut the soft shadow */
+    padding-right: 0.75rem;
+  }
+  .tool-key {
+    @apply flex h-20 w-full items-center justify-center rounded-[1.75rem] text-[2rem] md:h-28 md:rounded-[2.25rem] md:text-5xl;
+    color: var(--brand);
+    background: var(--neu);
+    box-shadow: var(--neu-out);
+    transition: box-shadow 0.25s var(--ease-out);
+  }
+  .tool-key svg {
+    transition: transform 0.25s var(--ease-out);
+  }
+  .tool:hover .tool-key {
+    box-shadow: var(--neu-in);
+  }
+  .tool:hover .tool-key svg {
+    transform: scale(0.94);
+  }
+
+  /* ── About: the portrait turns to face the reader ── */
+  .portrait {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: 1.75rem;
+    overflow: hidden;
+  }
+  .portrait-frame {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.6s ease-in-out;
+  }
+  .portrait-frame.is-active {
+    opacity: 1;
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .portrait {
+      max-width: 28rem;
+    }
+  }
+
+  /* ── The close ── */
+  .close {
+    @apply relative flex min-h-[100svh] flex-col pt-28;
+    /* The sky warms up slowly: no edge between About and the close */
+    background: radial-gradient(90% 75% at 50% 108%, var(--glow), transparent), linear-gradient(transparent, var(--dusk) 65%);
+  }
+  .close-frame {
+    container-type: inline-size;
+  }
+  .close-title {
+    @apply font-display font-bold;
+    font-size: 17cqw;
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+  }
+  .btn-close {
+    @apply h-14 px-7 text-base;
+  }
+  @media (min-width: 768px) {
+    .close-title {
+      font-size: 10.35cqw;
+      white-space: nowrap;
+    }
+  }
+
+  .bullets {
+    @apply list-disc space-y-2 pl-5 text-muted;
+  }
+  .bullets li::marker {
+    color: var(--line-strong);
+  }
+
+  .media {
+    @apply relative overflow-hidden rounded-2xl border border-line bg-paper-raised;
+  }
+
+  /* ── Project cards. One hover for every card, however many screenshots the
+        project has: a small lift, and the arrow steps out. ── */
+  .card {
+    @apply relative block w-full rounded-[1.75rem] text-left;
+    transition: transform 0.45s var(--ease-out);
+  }
+  .card-arrow {
+    @apply mt-0.5 shrink-0 text-xl text-muted;
+    transition: transform 0.45s var(--ease-out), color 0.25s;
+  }
+  .card:focus-visible .card-arrow {
+    color: var(--accent-text);
+  }
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-6px);
+    }
+    .card:hover .card-arrow {
+      color: var(--accent-text);
+      transform: translate(3px, -3px);
+    }
+  }
+
+  /* ── Slow images: a quiet placeholder, then a mask reveal ── */
+  .skeleton {
+    @apply absolute inset-0;
+    background: linear-gradient(100deg, var(--skeleton) 35%, var(--skeleton-hi) 50%, var(--skeleton) 65%) 0 0 / 300% 100%;
+    animation: skeleton 1.6s linear infinite;
+  }
+  .js .smart-image.is-wait {
+    opacity: 0;
+  }
+  .smart-image.is-slow {
+    animation: uncover 0.8s var(--ease-out);
+  }
+
+  /* ── Experience: a story read left to right, one chapter on screen at a
+        time. No boxes, lines or dots; the words carry it. ── */
+  .journey-stage {
+    container-type: inline-size;
+    @apply flex flex-col pt-28;
+  }
+  /* Grass, tree, sun and the hat. Its lower edge melts into the page. */
+  .meadow {
+    @apply pointer-events-none relative order-1 mt-6 h-44;
+    overflow-x: clip; /* the sun's glow may reach above */
+  }
+  .meadow canvas {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* The grass colour runs out softly into the top of the next section */
+  .journey {
+    position: relative;
+  }
+  .journey::after {
+    content: '';
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 0;
+    width: 100%;
+    height: 6rem;
+    background: linear-gradient(var(--soil), transparent);
+    pointer-events: none;
+  }
+  .meadow-sun {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    will-change: transform;
+  }
+  .meadow-hat {
+    position: absolute;
+    /* In front of the avatar it lands on */
+    z-index: 2;
+    pointer-events: none;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    will-change: transform;
+    filter: drop-shadow(0 10px 12px rgba(120, 85, 25, 0.22));
+  }
+  /* One quiet line: role, company, dates */
+  .chapter-meta {
+    @apply mb-4 flex flex-wrap gap-x-5 gap-y-0.5 text-muted lg:text-lg;
+  }
+  .chapter-meta strong {
+    @apply font-semibold text-accent-text;
+  }
+  .chapter-lede {
+    @apply text-xl font-semibold leading-snug text-ink lg:text-2xl;
+    text-wrap: balance;
+  }
+  .chapter-detail {
+    @apply mt-4 max-w-[34rem] text-muted lg:text-lg;
+    text-wrap: balance;
+  }
+  .chapter-stat {
+    @apply font-display text-5xl font-bold leading-none text-ink;
+  }
+  .journey-title {
+    @apply px-5 md:px-8;
+  }
+  .journey-word,
+  .chapter-line {
+    @apply font-display font-bold;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    /* The big letters carry side space; pull them onto the text edge below */
+    margin-left: -0.07em;
+  }
+  .journey-word {
+    font-size: clamp(2.75rem, 13cqw, 6rem);
+  }
+  .chapter-line {
+    font-size: clamp(2.125rem, 8cqw, 3.75rem);
+    text-wrap: balance;
+  }
+  .journey-scroller {
+    @apply mt-12 overflow-x-auto overflow-y-hidden overscroll-x-contain;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.25rem;
+  }
+  .journey-cue {
+    display: none;
+  }
+  .journey-scroller::-webkit-scrollbar {
+    display: none;
+  }
+  .journey-track {
+    @apply flex w-max gap-8 px-5 pb-4 md:gap-16 md:px-8;
+  }
+  .chapter {
+    @apply flex flex-col gap-8;
+    width: min(100cqw - 4rem, 44rem);
+    scroll-snap-align: start;
+  }
+  .chapter-facts {
+    @apply grid gap-7;
+  }
+
+  @media (min-width: 768px) {
+    .journey-scroller {
+      scroll-padding-inline: 2rem;
+    }
+  }
+
+  /* Large screens: the hero fades out and this fades in on the same spot, then
+     page scroll moves the story. Must match PINNED in Experience.tsx. */
+  @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+    .js #home {
+      height: 180svh;
+    }
+    .js .hero-leave {
+      opacity: calc(1 - var(--leave, 0));
+    }
+    .js .journey {
+      position: relative;
+      height: 400svh;
+      margin-top: -100svh;
+      /* Links land where the fade has finished */
+      scroll-margin-top: -24svh;
+      pointer-events: none;
+    }
+    .js .journey-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      padding: 0;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+    /* Every chapter shares one spot; Experience.tsx moves the parts */
+    .js .journey-title,
+    .js .chapter {
+      position: absolute;
+      top: 0;
+      left: max(2rem, calc((100cqw - 1200px) / 2 + 2rem));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      width: calc(min(100cqw, 1200px) - 4rem);
+      height: 100%;
+      /* Centred between the fixed header and the grass */
+      padding: 5.5rem 0 12svh;
+    }
+    .js .journey-stage [data-part] {
+      will-change: transform, opacity;
+    }
+    .js .chapter {
+      gap: min(3rem, 5svh);
+      /* Headlines share one height, so they never hop between slides */
+      justify-content: flex-start;
+      padding-top: 25svh;
+      opacity: 0;
+    }
+    .js .journey-word {
+      font-size: min(11cqw, 9.5rem, 28svh);
+    }
+    /* The title follows the scroll here, so it must not wait for its own reveal */
+    .js .journey-word span {
+      transform: none !important;
+    }
+    .js .journey-cue {
+      position: absolute;
+      bottom: 1.5rem;
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transform: translateX(-50%);
+      min-height: 2.75rem;
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      background: var(--neu);
+      box-shadow: var(--neu-near);
+      @apply text-sm font-semibold text-ink;
+      cursor: pointer;
+    }
+    .js .journey-cue svg {
+      animation: cue 1.8s var(--ease-out) infinite;
+    }
+    .js .journey-scroller,
+    .js .journey-track {
+      position: static;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
+    .js .chapter-line {
+      /* Small enough for every line to stay on one row */
+      font-size: min(5.6cqw, 4.25rem, 12svh);
+      line-height: 1.05;
+    }
+    .js .chapter-facts {
+      grid-template-columns: minmax(0, 36rem) minmax(0, 22rem);
+      justify-content: space-between;
+      gap: 3rem;
+    }
+    .js .meadow {
+      order: 0;
+      position: absolute;
+      inset: 0;
+      height: auto;
+      margin: 0;
+    }
+    .js .meadow canvas {
+      height: 55%;
+    }
+  }
+
+  @keyframes cue {
+    0%,
+    100% {
+      transform: translateY(-2px);
+    }
+    50% {
+      transform: translateY(4px);
+    }
+  }
+
+  /* ── The avatar at the end of the story; its speech bubble is the button ── */
+  .say-hi {
+    @apply mt-10 inline-flex items-center gap-4 rounded-[1.75rem] lg:mt-14;
+  }
+  .say-hi-me {
+    @apply relative block h-32 w-32 shrink-0;
+    filter: drop-shadow(0 8px 12px rgba(60, 45, 10, 0.18));
+  }
+  .say-hi-line {
+    @apply rounded-[1.25rem] rounded-bl-md px-4 py-2 font-semibold;
+    background: var(--neu);
+    box-shadow: var(--neu-near);
+  }
+  .say-hi .btn svg {
+    transition: transform 0.4s var(--ease-out);
+  }
+  .say-hi:hover .btn svg {
+    transform: translateY(-2px) rotate(-10deg);
+  }
+  .say-hi:hover .btn {
+    box-shadow: var(--neu-near);
+  }
+  .say-hi:active .btn {
+    box-shadow: var(--gold-in);
+  }
+  .avatar-wave {
+    transform-origin: 78px 91px;
+    animation: wave 3.2s ease-in-out infinite;
+  }
+  @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+    .js .say-hi-me {
+      width: min(10rem, 21svh);
+      height: min(10rem, 21svh);
+    }
+    /* The travelling hat takes the place of the drawn one */
+    .js .say-hi .avatar-hat {
+      display: none;
+    }
+  }
+
+  /* ── Menus that grow out of their button ── */
+  .menu-morph {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 0.45s var(--ease-out), visibility 0.45s;
+  }
+  .menu-morph > * {
+    overflow: hidden;
+    min-height: 0;
+  }
+  .menu-morph.is-open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+  .menu-morph li {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.25s, transform 0.35s var(--ease-out);
+  }
+  .menu-morph.is-open li {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(80ms + var(--i) * 35ms);
+  }
+  .burger {
+    @apply relative block h-3.5 w-[1.125rem];
+  }
+  .burger span {
+    @apply absolute left-0 h-0.5 w-full rounded-full bg-current;
+    transition: transform 0.35s var(--ease-out), opacity 0.2s;
+  }
+  .burger span:nth-child(2) {
+    top: 6px;
+  }
+  .burger span:nth-child(3) {
+    top: 12px;
+  }
+  [aria-expanded='true'] .burger span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+  }
+  [aria-expanded='true'] .burger span:nth-child(2) {
+    opacity: 0;
+  }
+  [aria-expanded='true'] .burger span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+  /* Day and night: the gold well glides to the one that is on */
+  .day-night {
+    @apply relative flex h-12 shrink-0 rounded-full p-1 text-lg text-muted;
+    background: color-mix(in srgb, var(--ink) 4%, var(--bg-solid));
+    box-shadow: var(--track);
+  }
+  .day-night > span:not(.marker) {
+    @apply relative flex h-10 w-10 items-center justify-center;
+    transition: color 0.35s;
+  }
+  .day-night > .is-on {
+    color: var(--accent-ink);
+  }
+
+  /* ── Chat: a small avatar whose speech bubble opens into the chat ── */
+  .chat-key {
+    @apply fixed bottom-4 right-4 z-[71] h-[4.5rem] w-[4.5rem] rounded-full md:bottom-6 md:right-6 md:h-20 md:w-20;
+    filter: drop-shadow(0 6px 10px rgba(60, 45, 10, 0.22));
+    transition: transform 0.35s var(--ease-out);
+  }
+  .chat-key:hover {
+    transform: translateY(-3px);
+  }
+  .chat-key:active {
+    transform: scale(0.95);
+  }
+  .avatar {
+    overflow: visible;
+  }
+  .avatar-hat {
+    transform: rotate(-5deg);
+    transform-origin: 50px 36px;
+    transition: transform 0.45s var(--ease-out);
+  }
+  .chat-key:hover .avatar-hat {
+    transform: translateY(-4px) rotate(-10deg);
+  }
+  .avatar-eyes {
+    transform-origin: 50px 54px;
+    animation: blink 5s infinite;
+  }
+  .chat-hint {
+    @apply absolute -left-7 -top-3 flex h-7 items-center gap-1 rounded-full rounded-br-[0.25rem] px-2.5;
+    background: var(--neu);
+    border: 1px solid var(--neu-edge);
+    transform-origin: 100% 100%;
+    transition: transform 0.25s var(--ease-out), opacity 0.2s;
+  }
+  .chat-hint.is-gone {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  .chat-hint i {
+    @apply h-1.5 w-1.5 rounded-full;
+    background: var(--accent-text);
+  }
+  .chat-box {
+    @apply fixed bottom-[6.5rem] right-4 z-[70] flex w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-[1.75rem] rounded-br-lg md:bottom-[7.75rem] md:right-6;
+    height: min(36rem, calc(100svh - 8.5rem));
+    background: var(--bg-solid);
+    border: 1px solid var(--neu-edge);
+    box-shadow: 0 20px 44px -14px rgba(60, 45, 10, 0.3);
+    transform-origin: 100% 100%;
+  }
+  /* Small but readable; most answers fit without scrolling */
+  .chat-log {
+    @apply relative min-h-0 flex-1 overflow-y-auto px-5 text-sm;
+    line-height: 1.5;
+    outline-offset: -3px;
+  }
+  .chat-question {
+    @apply mb-3 ml-auto w-fit max-w-[85%] rounded-[1.1rem] rounded-br-md px-3.5 py-2;
+    background: var(--accent);
+    color: #171512;
+  }
+  .chat-points {
+    @apply mt-2 list-disc space-y-1 pl-4;
+  }
+  .chat-points li::marker {
+    color: var(--accent-text);
+  }
+  .chat-ask {
+    @apply min-h-[2.5rem] rounded-full px-3.5 py-1.5 text-left text-[0.8125rem] font-semibold leading-snug;
+    background: var(--neu);
+    box-shadow: var(--neu-near);
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .chat-ask:hover {
+    transform: translateY(-1px);
+  }
+  .chat-ask:active {
+    transform: none;
+    box-shadow: var(--neu-in);
+  }
+  .chat-field {
+    background: var(--neu);
+    box-shadow: var(--neu-in);
+  }
+  /* The rounded field shows focus, not the square input inside it */
+  .chat-field input:focus-visible {
+    outline: none;
+  }
+  .chat-field:focus-within {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+  /* ── Project window. It clips; the area inside scrolls, so the scrollbar
+        never cuts the rounded corners. ── */
+  .sheet {
+    @apply m-auto h-[calc(100dvh-2rem)] max-h-[52rem] w-[calc(100%-2rem)] max-w-6xl overflow-hidden rounded-[1.75rem] p-0 text-ink;
+    background: color-mix(in srgb, var(--bg-solid) 97%, transparent);
+    border: 1px solid var(--glass-edge);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+  }
+  .sheet[open] {
+    animation: sheet-in 0.5s var(--ease-out);
+  }
+  .sheet::backdrop {
+    background: rgba(8, 18, 34, 0.55);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+@keyframes wave {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  10%,
+  30% {
+    transform: rotate(14deg);
+  }
+  20%,
+  40% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes uncover {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .avatar-eyes,
+  .avatar-wave,
+  .smart-image.is-slow {
+    animation: none;
+  }
+  .menu-morph,
+  .menu-morph li,
+  .card,
+  .marker,
+  .chat-key,
+  .chat-hint,
+  .avatar-hat,
+  .burger span {
+    transition: none;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    clip-path: inset(12% 8% 12% 8% round 28px);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 round 28px);
+    opacity: 1;
+  }
+}
+
+/* ── Hero ─────────────────────────────────────────────────────────────
+   Full-screen moving portrait. It keeps its own look, so these rules are
+   scoped to #home and do not touch the rest of the page.
+   ------------------------------------------------------------------- */
+#home {
+  --title-halo: rgba(255, 252, 243, 0.92);
+}
+.dark #home {
+  --title-halo: rgba(0, 0, 0, 0.45);
 }
 
 .hero-title {
   text-shadow: 0 1px 0 var(--title-halo), 0 12px 36px var(--title-halo);
 }
 
-/* Mobile: keep the portrait crisp in the top half and fade it out under the
-   copy, which is anchored to the bottom of the stage. Desktop: right bias. */
-.hero-frame-mask {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 34%,
-    rgba(0, 0, 0, 0.55) 56%,
-    rgba(0, 0, 0, 0.18) 78%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 34%,
-    rgba(0, 0, 0, 0.55) 56%,
-    rgba(0, 0, 0, 0.18) 78%,
-    transparent 100%
-  );
+/* The picture stays crisp from edge to edge and only melts into the page sky
+   along the bottom, so there is no seam where the next section begins. */
+.hero-dissolve {
+  -webkit-mask-image: linear-gradient(#000 78%, transparent 99%);
+  mask-image: linear-gradient(#000 78%, transparent 99%);
+}
+/* Just enough tint behind the words. The sky there is already pale by day. */
+.hero-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 251, 238, 0.6), rgba(255, 251, 238, 0.42) 34%, transparent 56%);
+}
+.dark .hero-veil {
+  background: linear-gradient(90deg, rgba(17, 24, 38, 0.92), rgba(17, 24, 38, 0.8) 36%, transparent 62%);
 }
 
-@media (min-width: 768px) {
-  .hero-frame-mask {
-    -webkit-mask-image: radial-gradient(
-      120% 100% at 74% 40%,
-      #000 36%,
-      rgba(0, 0, 0, 0.5) 64%,
-      transparent 100%
-    );
-    mask-image: radial-gradient(
-      120% 100% at 74% 40%,
-      #000 36%,
-      rgba(0, 0, 0, 0.5) 64%,
-      transparent 100%
-    );
+/* Short phones: drop the badge so the copy stays below the face. */
+@media (max-width: 767px) and (max-height: 740px) {
+  .hero-badge {
+    display: none;
+  }
+}
+
+/* Phones: the moving portrait fills the top of the screen and melts into the
+   page colour before the copy starts, so no text sits on the picture. */
+@media (max-width: 767px) {
+  #home .hero-frame-mask {
+    bottom: auto;
+    height: 54svh;
+    -webkit-mask-image: linear-gradient(#000 52%, transparent 88%);
+    mask-image: linear-gradient(#000 52%, transparent 88%);
   }
 }
 
 @layer components {
-  /* ── Type scale ─────────────────────────────── */
-  /* Capped so "Sheena Mae" stays on one line inside the hero text column. */
-  .t-hero {
+  #home .t-hero {
     font-family: var(--font-display), system-ui, sans-serif;
     font-weight: 700;
     font-size: clamp(2.6rem, 6.6vw, 5.25rem);
@@ -209,27 +1013,13 @@ section[id] {
     letter-spacing: -0.042em;
   }
 
-  /* Sized to fit the sticky title rail without breaking a single long word. */
-  .t-section {
-    font-family: var(--font-display), system-ui, sans-serif;
-    font-weight: 700;
-    font-size: clamp(2.15rem, 4.6vw, 3.1rem);
-    line-height: 0.94;
-    letter-spacing: -0.038em;
-  }
-
-  .t-section-xl {
-    font-size: clamp(2.5rem, 6.4vw, 4.75rem);
-    line-height: 0.9;
-  }
-
-  .t-display {
+  #home .t-display {
     font-family: var(--font-display), system-ui, sans-serif;
     font-weight: 600;
     letter-spacing: -0.03em;
   }
 
-  .t-lede {
+  #home .t-lede {
     font-family: var(--font-display), system-ui, sans-serif;
     font-weight: 500;
     font-size: clamp(1.15rem, 2.1vw, 1.6rem);
@@ -237,338 +1027,215 @@ section[id] {
     letter-spacing: -0.025em;
   }
 
-  .eyebrow {
-    @apply inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em];
-    color: var(--accent-text);
+  #home .btn-primary,
+  #home .btn-ghost,
+  #home .icon-btn {
+    background: var(--neu);
+    color: var(--ink);
+    box-shadow: var(--neu-out);
+    transition: box-shadow 0.25s var(--ease-out);
   }
-  .eyebrow::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  #home .btn-primary,
+  #home .btn-ghost {
+    @apply relative inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 font-mono text-[12px] uppercase tracking-[0.12em];
   }
-
-  .label {
-    @apply font-mono text-[11px] uppercase tracking-[0.16em];
-    color: var(--muted);
+  #home .icon-btn {
+    @apply flex h-12 w-12 items-center justify-center rounded-full;
   }
-
-  /* Small mono metadata (dates, places, tags). One size everywhere. */
-  .meta {
-    @apply font-mono text-[11.5px] uppercase tracking-[0.14em];
-    color: var(--muted);
-  }
-
-  /* ── Surfaces ───────────────────────────────── */
-  .glass {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-edge);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    backdrop-filter: blur(20px) saturate(160%);
-    box-shadow: inset 0 1px 0 var(--glass-hi);
-  }
-
-  .glass-solid {
-    background: var(--glass-solid);
-    border: 1px solid var(--glass-edge);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
-    backdrop-filter: blur(24px) saturate(160%);
-    box-shadow: inset 0 1px 0 var(--glass-hi);
-  }
-
-  .glass-chip {
-    background: color-mix(in srgb, var(--glass-bg) 70%, transparent);
-    border: 1px solid var(--glass-edge);
-  }
-
-  .glass-panel {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-edge);
-    -webkit-backdrop-filter: blur(26px) saturate(170%);
-    backdrop-filter: blur(26px) saturate(170%);
-    box-shadow:
-      inset 0 1px 0 var(--glass-hi),
-      0 8px 28px rgba(15, 23, 32, 0.06);
-  }
-
-  .card {
-    position: relative;
-    border-radius: 18px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    box-shadow: var(--shadow-card);
-    transition: border-color 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out),
-      background 0.4s var(--ease-out), transform 0.4s var(--ease-out);
-  }
-  .card-hover:hover {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-    background: var(--surface-hover);
-    box-shadow: var(--shadow-lift);
-  }
-
-  /* Gold hairline that wipes in from the left on hover */
-  .sweep {
-    position: relative;
-    overflow: hidden;
-  }
-  .sweep::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 1px;
-    width: 100%;
-    transform: scaleX(0);
-    transform-origin: left;
-    background: linear-gradient(90deg, var(--accent), transparent);
-    transition: transform 0.55s var(--ease-out);
-  }
-  .sweep:hover::after {
-    transform: scaleX(1);
-  }
-
-  /* ── Buttons ────────────────────────────────── */
-  .btn-primary {
-    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3 font-mono text-[12px] uppercase tracking-[0.12em] transition-all duration-300;
-    background: var(--accent);
+  #home .btn-primary {
+    background: var(--gold);
     color: var(--accent-ink);
-    border: 1px solid transparent;
-    box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--accent) 70%, transparent);
+    box-shadow: var(--gold-out);
   }
-  .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--accent) 85%, transparent);
+  #home .btn-primary:hover,
+  #home .btn-ghost:hover,
+  #home .icon-btn:hover {
+    box-shadow: var(--neu-near);
   }
-  .btn-primary:active {
-    transform: translateY(0);
+  #home .btn-primary:hover {
+    box-shadow: var(--gold-near);
   }
-
-  .btn-ghost {
-    @apply relative inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-mono text-[12px] uppercase tracking-[0.12em] text-ink transition-all duration-300;
-    background: color-mix(in srgb, var(--bg-solid) 70%, transparent);
-    border: 1px solid var(--line-strong);
+  #home .btn-ghost:active,
+  #home .icon-btn:active {
+    box-shadow: var(--neu-in);
   }
-  .btn-ghost:hover {
-    border-color: var(--accent);
-    color: var(--ink);
-    transform: translateY(-2px);
-    background: var(--bg-solid);
-  }
-  .btn-ghost:active {
-    transform: translateY(0);
-  }
-
-  .btn-ghost:focus-visible,
-  .btn-primary:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-  }
-
-  .icon-btn {
-    @apply flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-300;
-    border-color: var(--line-strong);
-    background: color-mix(in srgb, var(--bg-solid) 66%, transparent);
-    color: var(--ink);
-  }
-  .icon-btn:hover {
-    border-color: transparent;
-    background: var(--accent);
-    color: var(--accent-ink);
-    box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--accent) 90%, transparent);
-  }
-
-  /* ── Bits ───────────────────────────────────── */
-  .rule {
-    height: 1px;
-    background: linear-gradient(90deg, var(--line-strong), var(--line), transparent);
-  }
-
-  .section-pad {
-    /* Extra bottom pad on small screens so content clears the bottom glass nav */
-    @apply mx-auto max-w-container px-5 py-16 pb-24 sm:px-6 md:px-10 md:py-24 md:pb-24 lg:py-28;
-  }
-
-  .chip {
-    @apply inline-flex items-center rounded-full px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-all duration-300;
-    background: color-mix(in srgb, var(--accent) 9%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
-    color: color-mix(in srgb, var(--ink) 82%, var(--accent));
-  }
-  .chip:hover {
-    border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
-    color: var(--ink);
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
-    transform: translateY(-2px);
-  }
-
-  .accent-bar {
-    height: 2px;
-    width: 2.75rem;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  }
-
-  .link-line {
-    @apply relative inline-flex items-center gap-1.5 text-ink transition-colors duration-300;
-  }
-  .link-line::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -2px;
-    height: 1px;
-    width: 100%;
-    transform: scaleX(0);
-    transform-origin: right;
-    background: var(--accent);
-    transition: transform 0.4s var(--ease-out);
-  }
-  .link-line:hover {
-    color: var(--accent-text);
-  }
-  .link-line:hover::after {
-    transform: scaleX(1);
-    transform-origin: left;
+  #home .btn-primary:active {
+    box-shadow: var(--gold-in);
   }
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
-/* ── ATS resume document ──────────────────────────────────────────────
-   Mirrors public/Resume_Sheena_Mae_Arquillo.pdf: one column, Calibri/
-   Arial stack, dense Letter layout. Keep spacing tight so Education
-   sits on the same page as Experience (no large empty footer gap).
+/* ── Resume document ─────────────────────────────────────────────────
+   Printed to PDF by `npm run resume:pdf`, one file per version.
+   For applicant tracking systems: one column, one common font, black on white,
+   nothing side by side. The sheet has the same text width as the printed page,
+   and everything but the summary fits on one line: the script checks.
    ------------------------------------------------------------------- */
 .resume-page {
   position: relative;
   z-index: 2;
   min-height: 100vh;
-  background: #f3f1ec;
+  background: #fffaeb;
   padding: 2rem 0 4rem;
+  /* The sheet is always white, so its toolbar keeps the day palette */
+  --bg-solid: #ffffff;
+  --ink: #171512;
+  --muted: #5c564c;
+  --line-strong: #c9c6c0;
+  --accent: #ffc51f;
+  --accent-hover: #dfa700;
+  color: #171512;
+}
+
+/* Back, tabs and PDF, lined up with the edges of the sheet */
+.resume-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 8.5in;
+  max-width: calc(100% - 2rem);
+  margin: 0 auto 1.75rem;
+}
+.resume-tabs {
+  position: relative;
+  display: flex;
+  height: 3rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: var(--track);
+}
+.resume-tabs .nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1.1rem;
+  font-size: 0.9375rem;
+  white-space: nowrap;
 }
 
 .resume-doc {
-  box-sizing: border-box;
   width: 8.5in;
   max-width: calc(100% - 2rem);
   margin: 0 auto;
-  padding: 0.5in 0.6in;
+  padding: 0.7in;
   background: #ffffff;
   box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.25);
   color: #000000;
-  font-family: Calibri, Candara, Segoe, 'Segoe UI', Optima, Arial, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 10pt;
-  line-height: 1.22;
+  font-feature-settings: normal;
+  /* Ligatures can extract from the PDF as missing letters */
+  font-variant-ligatures: none;
+  /* Whole pixels keep the rows evenly spaced on screen */
+  line-height: 18px;
   letter-spacing: 0;
 }
-
-.resume-doc section {
-  margin-top: 8pt;
-}
-
-.resume-name {
-  font-family: inherit;
-  font-size: 18pt;
-  font-weight: 700;
-  letter-spacing: 0.4pt;
-  text-transform: uppercase;
-  line-height: 1.15;
-}
-
-.resume-title {
-  margin-top: 2pt;
-  font-size: 11pt;
-  font-weight: 700;
-  color: #1a1a1a;
-}
-
-.resume-contact {
-  margin-top: 2pt;
-  font-size: 9pt;
-  color: #222222;
+/* Fill each line to the edge; the site's own wrapping breaks lines early */
+.resume-doc :is(p, li) {
+  text-wrap: wrap;
 }
 
 .resume-doc a {
-  color: #0b3d91;
-  text-decoration: underline;
+  color: inherit;
+}
+.resume-contact i {
+  font-style: normal;
+}
+
+.resume-name {
+  font: 700 20pt/24pt Arial, Helvetica, sans-serif;
+  letter-spacing: 0;
+}
+
+.resume-title {
+  margin-bottom: 3pt;
+  font-size: 12pt;
+  line-height: 16pt;
+}
+
+.resume-doc section {
+  margin-top: 11pt;
 }
 
 .resume-h2 {
-  font-family: inherit;
-  font-size: 10.5pt;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5pt;
+  margin-bottom: 4pt;
   padding-bottom: 2pt;
-  border-bottom: 1.25pt solid #000000;
-  margin: 0 0 5pt;
+  border-bottom: 0.75pt solid #000000;
+  font: 700 12pt/15pt Arial, Helvetica, sans-serif;
+  letter-spacing: 0;
 }
 
-.resume-body {
-  text-align: left;
-  margin: 0;
-}
-
-.resume-entry {
+.resume-entry + .resume-entry {
   margin-top: 6pt;
-}
-.resume-entry:first-of-type {
-  margin-top: 0;
 }
 
 .resume-role {
-  font-family: inherit;
-  font-size: 10.5pt;
+  font: inherit;
   font-weight: 700;
-  margin: 0;
+  letter-spacing: 0;
 }
 
-.resume-meta {
-  font-size: 9.5pt;
-  color: #333333;
-  margin: 0;
-  font-style: italic;
-}
-
-.resume-bullets,
-.resume-skills {
-  margin: 2pt 0 0;
-  padding-left: 16pt;
+.resume-bullets {
+  /* Any less and the print margin clips the markers */
+  padding-left: 14pt;
   list-style: disc outside;
 }
-.resume-bullets li,
-.resume-skills li {
-  margin-bottom: 1.5pt;
-  padding-left: 1pt;
+
+@media screen {
+  .resume-doc {
+    animation: sheet-in 0.4s var(--ease-out);
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+    }
+  }
 }
-.resume-skills {
-  margin-top: 0;
+
+@media screen and (max-width: 767px) {
+  .resume-tabs {
+    order: 1;
+    width: 100%;
+  }
+  .resume-tabs .nav-item {
+    flex: 1 1 auto;
+    padding: 0 0.25rem;
+    font-size: 0.875rem;
+  }
 }
-.resume-skills li {
-  margin-bottom: 1pt;
+
+@media screen and (max-width: 640px) {
+  .resume-doc {
+    padding: 1.5rem 1.25rem;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  /* One contact detail per line instead of lines that end in a bar */
+  .resume-contact > * {
+    display: block;
+  }
+  .resume-contact > i {
+    display: none;
+  }
+  .resume-role {
+    font-size: 16px;
+    line-height: 1.4;
+  }
 }
 
 @media print {
   @page {
     size: letter;
-    margin: 0.5in;
+    margin: 0.5in 0.7in;
   }
 
   html,
   body {
     background: #ffffff !important;
-  }
-
-  /* Ambient glow and grain would print as banding */
-  body::before,
-  body::after {
-    display: none !important;
   }
 
   .no-print {
@@ -578,6 +1245,7 @@ section[id] {
   .resume-page {
     padding: 0;
     min-height: 0;
+    background: none;
   }
 
   .resume-doc {
@@ -586,47 +1254,23 @@ section[id] {
     margin: 0;
     padding: 0;
     box-shadow: none;
+    line-height: 13pt;
   }
-
-  .resume-doc a {
-    color: #000000;
-    text-decoration: none;
+  .resume-doc section {
+    margin-top: 9pt;
   }
-
-  .resume-entry {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .resume-h2 {
-    break-after: avoid;
-    page-break-after: avoid;
-  }
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--accent) 40%, var(--line));
-  border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .js .reveal {
+    clip-path: none;
+    transform: none;
+  }
   *,
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
-  }
-  html {
-    scroll-behavior: auto;
   }
 }

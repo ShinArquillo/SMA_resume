@@ -1,120 +1,89 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useActiveSection } from '@/lib/useActiveSection'
 
 const sections = [
-  { id: 'home', num: '00', label: 'Intro' },
-  { id: 'experience', num: '01', label: 'Experience' },
-  { id: 'projects', num: '02', label: 'Projects' },
-  { id: 'skills', num: '03', label: 'Skills' },
-  { id: 'about', num: '04', label: 'About' },
-  { id: 'education', num: '05', label: 'Education' },
+  { id: 'home', label: 'Intro' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'about', label: 'About' },
+  { id: 'contact', label: 'Contact' },
 ]
 
-function SectionLinks({
-  active,
-  variant,
-}: {
-  active: string
-  /** mobile: the active item expands to show its label. desktop: labels on rail hover. */
-  variant: 'mobile' | 'desktop'
-}) {
+const ids = sections.map((s) => s.id)
+
+/** How long the names stay out while the pointer rests, and after a choice (ms). */
+const REST = 1600
+const CHOSEN = 450
+
+/** Numbered rail on wide screens. Names slide out under the pointer or with the
+    keyboard and tuck themselves away again; one gold marker glides between numbers. */
+export default function SectionIndex() {
+  const active = useActiveSection(ids)
+  const [open, setOpen] = useState(false)
+  const timer = useRef(0)
+  /** Set by a choice: stay closed until the pointer has left. */
+  const chosen = useRef(false)
+
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  const closeIn = (ms: number) => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setOpen(false), ms)
+  }
+  const peek = () => {
+    if (chosen.current) return
+    setOpen(true)
+    closeIn(REST)
+  }
+
   return (
-    <>
-      {sections.map(({ id, num, label }) => {
-        // The header logo already returns to the top; the phone bar needs the room.
-        if (variant === 'mobile' && id === 'home') return null
-        const isActive = active === id
-        const showLabel = variant === 'desktop' || isActive
-        return (
-          <a
-            key={id}
-            href={`#${id}`}
-            aria-label={`${num} ${label}`}
-            aria-current={isActive ? 'true' : undefined}
-            title={label}
-            className={`relative flex h-10 items-center justify-center rounded-full px-2.5 transition-all duration-300 md:justify-start ${
-              isActive
-                ? 'bg-accent/15 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_38%,transparent)]'
-                : 'hover:bg-ink/[0.04]'
-            } ${variant === 'mobile' ? (isActive ? 'shrink-0 px-3' : 'min-w-9 shrink') : ''}`}
-          >
-            <span
-              className={`font-mono text-[11px] tabular-nums tracking-wide transition-colors duration-300 ${
-                isActive ? 'text-accent-text' : 'text-muted'
-              }`}
+    <nav
+      aria-label="Section numbers"
+      className="fixed right-3 top-1/2 z-40 hidden -translate-y-1/2 xl:block"
+      onPointerMove={peek}
+      onPointerLeave={() => {
+        chosen.current = false
+        closeIn(150)
+      }}
+      onFocus={(e) => {
+        if (!e.target.matches(':focus-visible')) return
+        window.clearTimeout(timer.current)
+        setOpen(true)
+      }}
+      onBlur={() => closeIn(150)}
+      onClick={() => {
+        chosen.current = true
+        closeIn(CHOSEN)
+      }}
+    >
+      <ul className="glass header-glass relative rounded-[1.75rem] p-1.5">
+        <li
+          aria-hidden
+          className="marker inset-x-1.5 top-1.5 h-11"
+          style={{ transform: `translateY(${ids.indexOf(active) * 2.75}rem)` }}
+        />
+        {sections.map(({ id, label }, i) => (
+          <li key={id} className="relative">
+            <a
+              href={`#${id}`}
+              aria-current={active === id ? 'location' : undefined}
+              className="nav-item flex h-11 min-w-11 items-center justify-end text-sm"
             >
-              {num}
-            </span>
-            {showLabel && (
               <span
-                className={`flex items-center gap-2 overflow-hidden transition-all duration-300 ease-out ${
-                  variant === 'desktop'
-                    ? 'max-w-0 opacity-0 group-hover:max-w-[8.5rem] group-hover:pl-2 group-hover:opacity-100'
-                    : 'max-w-[8.5rem] pl-2 opacity-100'
+                className={`overflow-hidden whitespace-nowrap transition-all duration-500 ${
+                  open ? 'max-w-28 pl-4 opacity-100' : 'max-w-0 opacity-0'
                 }`}
               >
-                <span
-                  className={`hidden h-px w-3 shrink-0 md:block ${isActive ? 'bg-accent' : 'bg-muted/60'}`}
-                />
-                <span
-                  className={`whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.08em] md:tracking-[0.12em] ${
-                    isActive ? 'text-accent-text' : 'text-muted'
-                  }`}
-                >
-                  {label}
-                </span>
+                {label}
               </span>
-            )}
-          </a>
-        )
-      })}
-    </>
-  )
-}
-
-export default function SectionIndex() {
-  const [active, setActive] = useState('home')
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActive(entry.target.id)
-        })
-      },
-      { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
-    )
-
-    sections.forEach(({ id }) => {
-      const el = document.getElementById(id)
-      if (el) observer.observe(el)
-    })
-
-    return () => observer.disconnect()
-  }, [])
-
-  return (
-    <>
-      {/* Mobile: horizontal glass bar along the bottom; active item shows its name */}
-      <nav
-        aria-label="Section navigation"
-        className="fixed bottom-4 left-3 right-[4.6rem] z-40 md:hidden"
-      >
-        <div className="glass-panel flex items-center justify-between gap-1 rounded-2xl p-1">
-          <SectionLinks active={active} variant="mobile" />
-        </div>
-      </nav>
-
-      {/* Desktop: vertical glass rail on the right */}
-      <nav
-        aria-label="Section navigation"
-        className="group fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 md:block xl:right-5"
-      >
-        <div className="glass-panel flex flex-col gap-0.5 rounded-2xl p-1">
-          <SectionLinks active={active} variant="desktop" />
-        </div>
-      </nav>
-    </>
+              <span className="w-11 text-center tabular-nums">0{i}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }

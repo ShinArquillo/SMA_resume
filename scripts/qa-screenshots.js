@@ -41,7 +41,7 @@ const viewports = [
   { name: 'desktop', width: 1440, height: 900, deviceScaleFactor: 1 },
 ]
 const themes = ['light', 'dark']
-const sections = ['experience', 'projects', 'skills', 'about', 'education']
+const sections = ['experience', 'projects', 'skills', 'about', 'contact']
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function layoutChecks(page) {
@@ -108,15 +108,17 @@ async function scrollToSection(page, id) {
 }
 
 async function run() {
-  const browser = await puppeteer.launch({
+  const launch = () => puppeteer.launch({
     executablePath: CHROME,
     headless: 'new',
     args: ['--no-sandbox', '--disable-gpu', '--hide-scrollbars'],
   })
   const report = { tag: TAG, base: BASE, when: new Date().toISOString(), runs: [] }
 
-  for (const vp of viewports) {
-    for (const theme of themes) {
+  // One browser per run keeps localStorage and rendering isolated in parallel.
+  await Promise.all(
+    viewports.flatMap((vp) => themes.map(async (theme) => {
+      const browser = await launch()
       const page = await browser.newPage()
       await page.setViewport(vp)
       const logs = { console: [], failed: [] }
@@ -176,10 +178,11 @@ async function run() {
         )
       )
       report.runs.push({ viewport: vp.name, theme, loadMs, resourceKB, layout, a11y, logs })
-      await page.close()
-    }
-  }
+      await browser.close()
+    }))
+  )
 
+  const browser = await launch()
   const page = await browser.newPage()
   await page.setViewport(viewports[1])
   await page.goto(BASE + '/resume', { waitUntil: 'networkidle0' })

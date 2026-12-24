@@ -1,47 +1,50 @@
 'use client'
 
-import { FiArrowLeft, FiDownload, FiExternalLink } from 'react-icons/fi'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { FiArrowLeft, FiFileText } from 'react-icons/fi'
+import { useMarker } from '@/lib/useMarker'
+import { versions } from '@/lib/resume'
 
-/** Real resume file hosted in /public — identical to the file you send employers. */
-export const RESUME_PDF_HREF = '/Resume_Sheena_Mae_Arquillo.pdf'
+const path = (slug: string) => (slug ? `/resume/${slug}` : '/resume')
 
-/**
- * Screen-only controls above the resume document. Hidden in print via `no-print`
- * so a browser print still exports only the resume body.
- */
+/** Back, one tab per resume version, and that version's PDF. Hidden in print. */
 export default function ResumeToolbar() {
+  const pathname = usePathname()
+  const current = versions.find((v) => path(v.slug) === pathname) ?? versions[0]
+  const [tabsRef, mark] = useMarker(current.slug)
+
   return (
-    <div className="no-print mx-auto mb-6 flex max-w-[8.5in] flex-wrap items-center gap-3 px-4">
-      <a
-        href="/"
-        className="inline-flex items-center gap-2 rounded-full border border-neutral-300 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-700 transition-colors hover:border-neutral-500 hover:text-black"
-      >
-        <FiArrowLeft className="text-xs" />
+    <header className="resume-bar no-print">
+      <a href="/" className="btn btn-secondary">
+        <FiArrowLeft aria-hidden />
         Portfolio
       </a>
 
-      <a
-        href={RESUME_PDF_HREF}
-        download="Resume_Sheena_Mae_Arquillo.pdf"
-        className="inline-flex items-center gap-2 rounded-full bg-[#f0b400] px-5 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#1a140e] transition-transform hover:-translate-y-0.5"
-      >
-        <FiDownload className="text-xs" />
-        Download PDF
-      </a>
+      <nav ref={tabsRef} aria-label="Resume versions" className="resume-tabs">
+        <span
+          aria-hidden
+          className="marker left-0 top-1 h-10"
+          style={{ width: mark.width, transform: `translateX(${mark.left}px)` }}
+        />
+        {versions.map((v) => (
+          <Link
+            key={v.slug}
+            href={path(v.slug)}
+            scroll={false}
+            aria-current={v === current ? 'page' : undefined}
+            className="nav-item"
+          >
+            {v.tab}
+          </Link>
+        ))}
+      </nav>
 
-      <a
-        href={RESUME_PDF_HREF}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 rounded-full border border-neutral-300 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-700 transition-colors hover:border-neutral-500 hover:text-black"
-      >
-        <FiExternalLink className="text-xs" />
-        Open PDF
+      <a href={`/${current.file}.pdf`} target="_blank" rel="noopener" className="btn btn-primary">
+        <FiFileText aria-hidden />
+        View PDF
+        <span className="sr-only">(opens in a new tab)</span>
       </a>
-
-      <p className="basis-full text-[13px] leading-relaxed text-neutral-600">
-        The download is the same PDF sent with applications. The page below mirrors that document.
-      </p>
-    </div>
+    </header>
   )
 }

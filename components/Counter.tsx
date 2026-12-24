@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useInView, useReducedMotion } from 'framer-motion'
+import { useInView } from 'framer-motion'
+import { useStill } from '@/lib/useStill'
 
 interface CounterProps {
   /** Numeric part, e.g. 8 for "8+". */
@@ -19,7 +20,7 @@ interface CounterProps {
 export default function Counter({ value, suffix = '', className = '', duration = 1100 }: CounterProps) {
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true, margin: '-15% 0px' })
-  const reduce = useReducedMotion()
+  const reduce = useStill()
   const [display, setDisplay] = useState(value)
   const started = useRef(false)
 

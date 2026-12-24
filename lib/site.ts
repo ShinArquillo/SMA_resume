@@ -18,7 +18,7 @@ export const person = {
   phone: '+63 938 849 7821',
   linkedin: 'https://www.linkedin.com/in/sheena-mae-arquillo-05b169399',
   linkedinLabel: 'linkedin.com/in/sheena-mae-arquillo',
-  github: 'https://github.com/ShinArquillo',
-  githubLabel: 'github.com/ShinArquillo',
+  github: 'https://github.com/22-36829',
+  githubLabel: 'github.com/22-36829',
   onlineJobs: 'https://v2.onlinejobs.ph/jobseekers/info/4694400',
 } as const

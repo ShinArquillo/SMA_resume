@@ -37,10 +37,22 @@ npx next start -p 3100
 npm run qa
 ```
 
-The resume page must still print to one page:
+All resume text lives in `lib/resume.ts`: the general resume and one version each for
+developer, data analyst and QA jobs. Each is a tab on `/resume`. After editing it,
+rebuild and make the PDFs again (stops if a version is longer than one page or a line
+wraps):
 ```bash
-powershell -ExecutionPolicy Bypass -File scripts\check-resume-page.ps1
+npm run build
+npx next start -p 3100
+npm run resume:pdf
 ```
+
+Word copies of the same text (needs Python with python-docx, and Microsoft Word):
+```bash
+python scripts/tailored-resumes.py
+```
+
+Both put the general resume in the project folder and the others in `resumes/`.
 
 ## Deployment
 
