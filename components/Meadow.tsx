@@ -150,6 +150,8 @@ const STRIP_STOPS = [
 
 /** The sun at the title and at each chapter: share of the box. */
 const PINNED_SUN = [[0.75, 1], [0.76, 0.79], [0.8, 0.62], [0.82, 0.5], [0.82, 0.36], [0.79, 0.25]]
+/** Upright tablets: lower on the way, under the words instead of behind them. */
+const UPRIGHT_SUN = [[0.75, 1], [0.76, 0.79], [0.8, 0.68], [0.82, 0.59], [0.82, 0.52], [0.79, 0.25]]
 const STRIP_SUN = [[0.8, 1], [0.8, 0.72], [0.8, 0.56], [0.8, 0.46], [0.8, 0.36], [0.8, 0.28]]
 
 const DOME = 'M68 86C64 34 84 10 119 10s55 24 51 76c-18 15-84 15-102 0Z'
@@ -222,11 +224,13 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       land = plant(W, U)
       const pinned = getComputedStyle(box).position === 'absolute'
       const head = box.parentElement?.querySelector<HTMLElement>('[data-land]')
-      const size = pinned ? Math.min(190, Math.max(104, W * 0.095)) : 84
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const size = pinned ? Math.min(rem * 11.875, Math.max(104, W * 0.095)) : 84
       hat.style.width = `${size}px`
-      path = pinned ? PINNED_SUN : STRIP_SUN
-      sun.style.width = sun.style.height = `${0.44 * U}px`
-      room = (W - Math.min(W, 1200)) / 2 + 32
+      path = !pinned ? STRIP_SUN : W < U ? UPRIGHT_SUN : PINNED_SUN
+      // On upright screens it stays small enough to keep off the words
+      sun.style.width = sun.style.height = `${0.44 * Math.min(U, W * 0.7)}px`
+      room = (W - Math.min(W, rem * 75)) / 2 + rem * 2
       stops = pinned ? [...PINNED_STOPS, PINNED_STOPS[4]] : [...STRIP_STOPS, [0.36, 0.62, 6, 1]]
       aim = pinned && head ? () => {
         // Layout position, so the moving parts do not disturb it

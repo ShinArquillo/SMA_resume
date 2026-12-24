@@ -48,15 +48,15 @@ export default function Header() {
   }, [menuOpen])
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3">
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 short:pt-1.5">
       <div className="glass header-glass mx-auto max-w-container rounded-[2.25rem]">
-      <div className="flex h-[4.25rem] items-center justify-between gap-4 pl-6 pr-2.5">
+      <div className="flex h-[4.25rem] items-center justify-between gap-2 pl-5 pr-2.5 min-[360px]:gap-4 min-[360px]:pl-6 short:h-14 short:pr-1">
         <a
           href="#home"
-          className="flex h-12 items-center font-display text-lg font-bold"
+          className="flex h-12 items-center whitespace-nowrap font-display text-lg font-bold"
           onClick={() => setMenuOpen(false)}
         >
-          Sheena Mae
+          Sheena<span className="max-[319px]:hidden">&nbsp;Mae</span>
         </a>
 
         <nav ref={navRef} className="relative hidden items-center gap-1 lg:flex" aria-label="Primary">
@@ -87,7 +87,7 @@ export default function Header() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 min-[360px]:gap-3">
           <button
             type="button"
             onClick={toggleTheme}
@@ -128,7 +128,7 @@ export default function Header() {
         aria-label="Primary"
         className={`menu-morph lg:hidden ${menuOpen ? 'is-open' : ''}`}
       >
-        <ul className="mx-6">
+        <ul className="mx-6 short:grid short:grid-cols-2 short:gap-x-8">
           {[...links, { href: '/resume', label: 'Resume' }].map((link, i) => (
             <li
               key={link.href}

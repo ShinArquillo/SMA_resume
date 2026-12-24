@@ -11,10 +11,12 @@ const SETTLE = 95
 const AHEAD = 9
 const BEHIND = 4
 
-/** Cover crop anchors: face sits ~78% from left / ~40% from top in the frames. */
-const FOCUS = {
-  mobile: { x: 0.86, y: 0.3 },
-  desktop: { x: 0.62, y: 0.5 },
+/** Where the face sits across a frame, and how far across the screen to put it: near the
+    middle when the picture is on top of the words, to the right when it is beside them. */
+const FACE = 0.76
+const PLACE = {
+  stacked: { x: 0.65, y: 0.3 },
+  side: { x: 0.78, y: 0.5 },
 } as const
 
 /** Cut from the first 8 seconds of public/videos/hero.mp4 (1080p), played forwards: she holds
@@ -25,7 +27,7 @@ const framePath = (i: number, dir: 'lg' | 'sm') =>
   `/frames/${dir}/frame-${String(i + 1).padStart(4, '0')}.webp`
 
 function isMobileViewport() {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  return window.matchMedia('(max-width: 767px), (max-height: 500px)').matches
 }
 
 type NetInfo = { saveData?: boolean; effectiveType?: string }
@@ -90,11 +92,12 @@ export default function HeroFrames({ progress }: { progress?: MotionValue<number
       ctx.imageSmoothingQuality = 'high'
       const [iw, ih] = img instanceof ImageBitmap ? [img.width, img.height] : [img.naturalWidth, img.naturalHeight]
       const scale = Math.max(W / iw, H / ih)
-      const { x, y } = isMobileViewport() ? FOCUS.mobile : FOCUS.desktop
+      const { x, y } = window.matchMedia('(min-aspect-ratio: 1/1)').matches ? PLACE.side : PLACE.stacked
+      const left = Math.min(0, Math.max(W - iw * scale, W * x - iw * scale * FACE))
       // Whole pixels: half a pixel off would soften the picture
       ctx.drawImage(
         img,
-        Math.round((W - iw * scale) * x),
+        Math.round(left),
         Math.round((H - ih * scale) * y),
         Math.round(iw * scale),
         Math.round(ih * scale)

@@ -55,7 +55,7 @@ const practice = [
 export default function TechnicalSkills() {
   return (
     <SectionShell id="skills" title="Technical skills">
-      <ul className="-mr-3 grid grid-cols-3 gap-x-1 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-4">
+      <ul className="-mr-3 grid grid-cols-3 gap-x-1 gap-y-5 min-[360px]:grid-cols-4 min-[540px]:grid-cols-6 md:gap-y-6 lg:gap-x-4">
         {tools.map(({ name, icon: Icon, colour }, i) => (
           <li key={name}>
             <Reveal delay={(i % 6) * 60}>
@@ -70,7 +70,7 @@ export default function TechnicalSkills() {
         ))}
       </ul>
 
-      <dl className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
+      <dl className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 md:gap-y-8 lg:mt-14 lg:grid-cols-4">
         {practice.map(({ name, what }) => (
           <div key={name}>
             <dt className="font-display text-xl font-bold tracking-tight">{name}</dt>

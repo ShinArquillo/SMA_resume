@@ -491,7 +491,8 @@ export default function Experience() {
               </div>
               <div data-part="left">
                 <p className="chapter-lede max-w-[34rem]">
-                  Open to full-time full-stack or data analyst roles, onsite, hybrid, or remote.
+                  Open to full-time <span className="whitespace-nowrap">full-stack</span> or data analyst roles,
+                  onsite, hybrid, or remote.
                 </p>
                 {/* The hat that crossed the whole story lands on this head */}
                 <a

@@ -35,8 +35,10 @@ export default function Background() {
 
   return (
     <SectionShell id="about" title="About">
-      <div className="grid gap-10 lg:grid-cols-[5fr_7fr] lg:gap-16">
-        <div ref={portraitRef} className="portrait">
+      {/* Phones: one column. Tablets: photo beside the words, facts below. Desktop: photo
+          beside all of it. */}
+      <div className="grid gap-8 min-[540px]:grid-cols-[5fr_7fr] min-[540px]:grid-rows-[auto_1fr] lg:grid-rows-none lg:gap-16">
+        <div ref={portraitRef} className="portrait min-[540px]:row-span-2 lg:row-span-1">
           {photos.map((src, i) => (
             <div key={src} className={`portrait-frame ${i <= turn ? 'is-active' : ''}`}>
               <SmartImage
@@ -44,22 +46,22 @@ export default function Background() {
                 alt={i ? '' : 'Sheena Mae Arquillo in a wide straw hat and black coat'}
                 fill
                 className="object-cover"
-                sizes="(max-width: 1023px) 100vw, 460px"
+                sizes="(max-width: 539px) 100vw, (max-width: 1100px) 42vw, max(460px, 24vw)"
               />
             </div>
           ))}
         </div>
 
-        <div className="flex flex-col gap-8 lg:justify-between">
+        <div className="contents lg:flex lg:flex-col lg:justify-between lg:gap-8">
           <ReadAlong
             text="I deliver complete web projects, from planning and design to launch."
-            className="font-display text-[2rem] font-bold leading-[1.15] tracking-tight md:text-5xl md:leading-[1.12]"
+            className="font-display text-[2rem] font-bold leading-[1.15] tracking-tight min-[540px]:text-[1.75rem] md:text-4xl lg:text-5xl lg:leading-[1.12]"
           />
-          <p className="text-lg text-muted lg:text-xl lg:leading-relaxed">
+          <p className="text-lg text-muted max-lg:text-balance lg:text-xl lg:leading-relaxed">
             I design interfaces, develop the systems behind them, and prepare the reports that measure
             their results. My background in customer service taught me to begin every project with its users.
           </p>
-          <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
+          <dl className="grid gap-x-10 gap-y-6 min-[540px]:col-span-2 min-[540px]:grid-cols-2 lg:gap-y-7">
             <Education />
             <div>
               <dt className="t-small">Based in</dt>
@@ -68,7 +70,7 @@ export default function Background() {
             <div>
               <dt className="t-small">Looking for</dt>
               <dd className="mt-1 font-semibold">
-                Full-stack or data analyst roles, onsite, hybrid, or remote
+                <span className="whitespace-nowrap">Full-stack</span> or data analyst roles, onsite, hybrid, or remote
               </dd>
             </div>
           </dl>

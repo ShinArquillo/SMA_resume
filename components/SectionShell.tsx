@@ -28,9 +28,9 @@ export default function SectionShell({ id, title, caption, children }: SectionSh
   return (
     <section id={id} ref={ref} className={`section stage ${onStage ? 'on-stage' : ''}`}>
       <div className="container-page">
-        <header className="mb-10 md:mb-14">
+        <header className="mb-8 md:mb-14">
           <AnimatedHeading text={title} className="t-big" />
-          {caption && <p className="mt-4 max-w-prose text-muted lg:text-lg">{caption}</p>}
+          {caption && <p className="mt-4 text-balance text-muted lg:text-lg">{caption}</p>}
         </header>
         {children}
       </div>

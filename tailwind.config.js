@@ -28,7 +28,7 @@ module.exports = {
         mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       maxWidth: {
-        container: '1200px',
+        container: '75rem',
         prose: '62ch',
       },
       transitionTimingFunction: {
@@ -51,5 +51,12 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // Hero layout follows the shape of the screen, not its width (same queries in globals.css
+    // and HeroFrames.tsx). side: wider than tall, words beside the picture. short: a phone on its side.
+    ({ addVariant }) => {
+      addVariant('side', '@media (min-aspect-ratio: 1/1)')
+      addVariant('short', '@media (min-aspect-ratio: 1/1) and (max-height: 500px)')
+    },
+  ],
 }

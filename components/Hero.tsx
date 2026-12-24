@@ -44,21 +44,21 @@ const iconLinks = [
 const ease = [0.22, 1, 0.36, 1] as const
 
 /**
- * Stage padding clears the fixed header (top) and the mobile bottom nav
- * (bottom). On phones the copy anchors to the bottom so the portrait stays
- * visible above it; on wider screens it centres beside the portrait.
+ * Tall screens (phones, upright tablets): the copy sits at the bottom, under the
+ * portrait. Wide screens: it is centred beside the portrait. The side padding is the
+ * same as every section below.
  */
 const stageShell =
-  'absolute inset-0 flex items-end px-5 pb-8 pt-[5.5rem] sm:px-6 md:items-center md:px-10 md:py-28 lg:max-w-[min(100%,44rem)] lg:pr-8'
+  'hero-stage absolute inset-0 flex items-end px-5 pb-8 pt-[5.5rem] side:items-center side:py-28 short:!pb-4 short:!pt-[4.5rem] md:px-8'
 
 function Intro() {
   return (
-    <div className="relative z-10 w-full max-w-[40rem]">
+    <div className="hero-words relative z-10 w-full max-w-[40rem]">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease }}
-        className="hero-badge mb-5 inline-flex max-w-full items-center gap-2.5 rounded-full border border-line bg-paper-raised/70 px-3.5 py-1.5 backdrop-blur-sm md:mb-7"
+        className="hero-badge mb-5 inline-flex max-w-full items-center gap-2.5 rounded-full border border-line bg-paper-raised/70 px-3.5 py-1.5 backdrop-blur-sm side:mb-7"
       >
         <span className="relative flex h-1.5 w-1.5 shrink-0">
           <span className="absolute inline-flex h-full w-full animate-pulse-ring rounded-full bg-accent" />
@@ -73,7 +73,7 @@ function Intro() {
         initial={{ opacity: 0, y: 26 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.85, delay: 0.05, ease }}
-        className="hero-title t-hero pb-3"
+        className="hero-title t-hero pb-3 short:pb-1"
       >
         <span className="block whitespace-nowrap">Sheena Mae</span>
         <span className="block whitespace-nowrap">Arquillo</span>
@@ -83,7 +83,7 @@ function Intro() {
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, delay: 0.16, ease }}
-        className="t-lede mt-4 max-w-[27ch] text-ink md:mt-6"
+        className="hero-copy t-lede mt-4 max-w-[27ch] text-ink side:mt-6 short:!mt-3"
       >
         I build websites, online stores, and business systems.
       </motion.p>
@@ -92,7 +92,7 @@ function Intro() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, delay: 0.24, ease }}
-        className="mt-3 max-w-[42ch] leading-relaxed md:max-lg:max-w-[19rem] text-muted md:mt-4 md:text-lg"
+        className="hero-copy hero-more mt-3 max-w-[42ch] leading-relaxed text-muted side:mt-4 md:text-lg short:!mt-2 short:!text-[0.9375rem] short:!leading-normal"
       >
         Full-stack developer and data analyst with 15 projects so far, for clients in the
         Philippines, the US, and Dubai.
@@ -102,10 +102,10 @@ function Intro() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.65, delay: 0.34, ease }}
-        className="relative z-20 mt-6 flex flex-wrap items-center gap-3 md:mt-9"
+        className="hero-actions relative z-20 mt-6 flex flex-wrap items-center gap-3 side:mt-9 short:!mt-4 short:w-max"
       >
         <Magnetic strength={8}>
-          <a href="#projects" className="btn-primary group max-sm:!px-4">
+          <a href="#projects" className="btn-primary group">
             See my projects
             <FiArrowDown
               className="text-sm transition-transform duration-300 group-hover:translate-y-0.5"
@@ -114,7 +114,7 @@ function Intro() {
           </a>
         </Magnetic>
         <Magnetic strength={8}>
-          <a href="mailto:arquillosheenamae@gmail.com" className="btn-ghost max-sm:!px-4">
+          <a href="mailto:arquillosheenamae@gmail.com" className="btn-ghost">
             <FiMail className="text-sm" aria-hidden />
             Email me
           </a>
@@ -126,7 +126,7 @@ function Intro() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.42 }}
         aria-label="Profiles"
-        className="relative z-20 mt-5 md:mt-7"
+        className="hero-links relative z-20 mt-5 side:mt-7"
       >
         <ul className="flex items-center gap-2.5">
           {iconLinks.map(({ label, href, icon: Icon }) => (
@@ -162,23 +162,23 @@ const work = [
 
 function Proof() {
   return (
-    <div className="relative z-10 w-full max-w-[36rem] max-md:pb-20 md:max-lg:max-w-[23rem]">
+    <div className="hero-proof relative z-10 w-full max-w-[36rem]">
       <h2 className="t-lede text-ink">What I have built so far</h2>
 
-      <div className="mt-6 grid grid-cols-3 gap-4 md:mt-8 md:gap-8">
+      <div className="mt-6 grid grid-cols-3 gap-4 md:gap-8 side:mt-8 short:!mt-4">
         {stats.map((s) => (
           <div key={s.label} className="min-w-0">
-            <div className="t-display text-[2.75rem] font-bold lining-nums leading-none text-ink md:text-7xl">
+            <div className="t-display text-[2.75rem] font-bold lining-nums leading-none text-ink md:text-7xl short:!text-4xl">
               <Counter value={s.value} suffix={s.suffix} />
             </div>
-            <div className="mt-2 text-sm leading-snug text-muted md:text-base">{s.label}</div>
+            <div className="mt-2 text-sm leading-snug text-muted md:text-base short:!mt-1 short:!text-sm">{s.label}</div>
           </div>
         ))}
       </div>
 
-      <dl className="mt-8 space-y-4 md:mt-10 md:space-y-5">
+      <dl className="hero-work mt-8 space-y-4 md:mt-10 md:space-y-5 short:!mt-4 short:!space-y-2">
         {work.map((row) => (
-          <div key={row.k} className="max-md:last:hidden">
+          <div key={row.k}>
             <dt className="font-bold text-ink">{row.k}</dt>
             <dd className="mt-0.5 leading-relaxed text-muted">{row.v}</dd>
           </div>
@@ -206,7 +206,7 @@ function Sun() {
       onClick={toggleTheme}
       aria-label={`Switch to ${isLight ? 'night' : 'day'} mode`}
       title="Toggle day / night"
-      className="group absolute right-[6%] top-[14%] z-30 hidden h-20 w-20 transition-transform duration-300 hover:scale-105 active:scale-95 md:block lg:h-24 lg:w-24"
+      className="group absolute right-[6%] top-[14%] z-30 hidden h-20 w-20 transition-transform duration-300 hover:scale-105 active:scale-95 side:block short:hidden lg:h-24 lg:w-24"
     >
       <div className="absolute inset-[-30%] rounded-full bg-[radial-gradient(circle,rgba(255,205,110,0.45),transparent_70%)] blur-xl dark:bg-[radial-gradient(circle,rgba(200,220,255,0.28),transparent_70%)]" />
       <motion.div
@@ -241,7 +241,7 @@ function Backdrop({ progress }: { progress?: MotionValue<number> }) {
       <div className="hero-frame-mask absolute inset-0">
         <HeroFrames progress={progress} />
       </div>
-      <div className="hero-veil hidden md:block" />
+      <div className="hero-veil hidden side:block" />
     </div>
   )
 }
@@ -291,14 +291,14 @@ export default function Hero() {
   if (reduce) {
     return (
       <section id="home" className="relative">
-        <div className="relative flex min-h-[88svh] items-end overflow-hidden pb-24 pt-24 md:items-center md:pb-28 md:pt-28">
+        <div className="relative flex min-h-[88svh] items-end overflow-hidden pb-24 pt-24 side:items-center side:pb-28 side:pt-28 short:!pt-20">
           <Backdrop />
-          <div className="relative mx-auto w-full max-w-container px-5 sm:px-6 md:px-10">
+          <div className="relative mx-auto w-full max-w-container px-5 md:px-8">
             <Intro />
           </div>
           <Sun />
         </div>
-        <div className="mx-auto max-w-container px-5 py-16 sm:px-6 md:px-10 md:py-20">
+        <div className="mx-auto max-w-container px-5 py-16 md:px-8 md:py-20">
           <Proof />
         </div>
       </section>
@@ -325,7 +325,7 @@ export default function Hero() {
         <Sun />
 
         {/* Vertical scroll rail */}
-        <div className="pointer-events-none absolute bottom-10 left-6 z-20 hidden items-end gap-3 lg:flex">
+        <div className="pointer-events-none absolute bottom-10 left-6 z-20 hidden items-end gap-3 xl:flex">
           <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted [writing-mode:vertical-rl]">
             Scroll
           </span>
@@ -339,7 +339,7 @@ export default function Hero() {
 
         <motion.div
           style={{ opacity: cueOpacity }}
-          className="absolute bottom-8 left-1/2 z-20 hidden -translate-x-1/2 flex-col items-center gap-2 md:flex lg:hidden"
+          className="absolute bottom-8 left-1/2 z-20 hidden -translate-x-1/2 flex-col items-center gap-2 side:flex short:hidden xl:hidden"
         >
           <span className="font-mono text-[11px] tracking-[0.18em] text-muted">SCROLL</span>
           <motion.span

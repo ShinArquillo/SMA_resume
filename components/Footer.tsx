@@ -20,9 +20,10 @@ export default function Footer() {
             <AnimatedHeading text="Let’s work together" className="close-title" />
           </div>
           <p className="mt-6 text-balance text-lg text-muted md:mt-8">
-            Open to full-time full-stack or data analyst roles, onsite, hybrid, or remote.
+            Open to full-time <span className="whitespace-nowrap">full-stack</span> or data analyst roles, onsite,
+            hybrid, or remote.
           </p>
-          <div className="mt-10 flex flex-wrap gap-3 sm:gap-4">
+          <div className="mt-10 flex flex-wrap gap-2.5 short:!mt-6 min-[360px]:gap-3 sm:gap-4">
             <a href={`mailto:${person.email}`} className="btn btn-primary btn-close">
               Email me
               <FiArrowUpRight aria-hidden className="text-lg" />
@@ -33,8 +34,8 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Right padding keeps the last links clear of the chat button */}
-        <div className="flex flex-col gap-4 pb-8 pr-28 md:flex-row md:items-center md:justify-between min-[1440px]:pr-0">
+        {/* Clear of the chat button: the links sit above it on phones, beside it from md */}
+        <div className="flex flex-col-reverse gap-x-6 gap-y-2 pb-6 pt-10 md:flex-row md:items-center md:justify-between md:pb-8 md:pr-28 min-[1440px]:pr-0">
           <p className="t-small">
             © {new Date().getFullYear()} {person.name}
           </p>

@@ -535,13 +535,20 @@ const PORTRAIT = /tvp-portal-(clockin|payslip)|tvp-logger-panel|bookside-/
 /** One gallery tile: a clean screenshot with its name below. All of it is clickable. */
 function ProjectTile({
   project,
+  wide,
   onOpen,
 }: {
   project: Project
+  /** Full width on phones */
+  wide: boolean
   onOpen: () => void
 }) {
   const cover = project.images?.[COVER[project.id] ?? 0]
-  const sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 390px'
+  // Small cards only have room for the first part of the tag
+  const kind = project.tag.split(' · ')[0]
+  const sizes = wide
+    ? '(max-width: 539px) 100vw, (max-width: 1280px) 33vw, max(390px, 20vw)'
+    : '(max-width: 539px) 50vw, (max-width: 1280px) 33vw, max(390px, 20vw)'
 
   return (
     <button
@@ -551,7 +558,7 @@ function ProjectTile({
       className="card"
     >
       <span
-        className="panel relative block aspect-[7/5] overflow-hidden !p-0"
+        className="panel relative block aspect-[7/5] overflow-hidden !p-0 max-sm:rounded-[1.25rem]"
       >
         {cover ? (
           <SmartImage
@@ -567,10 +574,13 @@ function ProjectTile({
           </span>
         )}
       </span>
-      <span className="mt-4 flex items-start gap-3 px-1">
-        <span className="min-w-0 grow">
-          <span className="block font-bold leading-snug">{project.title}</span>
-          <span className="t-small mt-0.5 block">{project.tag}</span>
+      <span className="mt-3 flex items-start gap-3 px-1 sm:mt-4">
+        <span className="min-w-0 grow text-balance">
+          <span className="block text-[0.9375rem] font-bold leading-snug lg:text-base">{project.title}</span>
+          <span className="t-small mt-0.5 block max-lg:!text-[0.8125rem]">
+            {kind}
+            <span className="max-lg:hidden">{project.tag.slice(kind.length)}</span>
+          </span>
         </span>
         <FiArrowUpRight aria-hidden className="card-arrow" />
       </span>
@@ -710,16 +720,16 @@ export default function Projects() {
       title="Projects"
       caption="Production systems, client commissions, and academic builds. Select one to see its screenshots."
     >
-      {/* 15 tiles: 5 rows of 3 on desktop, the first 2 all from the current job. On
-          tablets the first is full width, then 7 rows of 2. */}
-      <ul className="projects grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10">
+      {/* 15 tiles: 5 rows of 3, the first 2 all from the current job. On phones the
+          first is full width, then 7 rows of 2. */}
+      <ul className="projects grid grid-cols-2 gap-x-3 gap-y-6 min-[540px]:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:gap-x-6 lg:gap-y-10">
         {ordered.map((project, i) => (
           <li
             key={project.id}
-            className={i === 0 ? 'sm:col-span-2 lg:col-span-1' : ''}
+            className={i === 0 ? 'max-[539px]:col-span-2' : ''}
           >
             <Reveal delay={(i % 3) * 90}>
-              <ProjectTile project={project} onOpen={() => setOpen(i)} />
+              <ProjectTile project={project} wide={i === 0} onOpen={() => setOpen(i)} />
             </Reveal>
           </li>
         ))}
