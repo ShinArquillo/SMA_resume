@@ -20,6 +20,17 @@
    Note      Theme colours are plain CSS variables, so Tailwind opacity
              suffixes (bg-paper/80) do not work on them.
    ------------------------------------------------------------------- */
+/* Height of the bottom bar on phones and tablets. iPhones and iPads draw their home line
+   over the last few pixels, so there the bar keeps them empty. */
+html {
+  --bar-rest: 0rem;
+  --bar-foot: calc(3.5rem + var(--bar-rest));
+}
+@supports (-webkit-touch-callout: none) {
+  html {
+    --bar-rest: 0.625rem;
+  }
+}
 :root {
   --bg: #fffcf3;
   --bg-solid: #ffffff;
@@ -199,6 +210,11 @@ figcaption {
   .section {
     @apply pb-12 pt-28 md:py-28 short:!pb-10 short:!pt-20;
   }
+  @media (max-width: 1023.98px) {
+    .section {
+      @apply pt-16 md:pt-20 short:!pt-10;
+    }
+  }
 
   .t-big {
     @apply font-display font-bold;
@@ -216,11 +232,157 @@ figcaption {
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
   }
-  /* Sits over the hero photo, so it needs a stronger tint to stay readable */
+  /* Menu bar and section numbers: clear glass, so the page is seen passing behind it. Just
+     enough tint for the words to stay readable over a dark picture. */
   .header-glass {
-    background: color-mix(in srgb, var(--bg-solid) 96%, transparent);
+    background: color-mix(in srgb, var(--bg-solid) 58%, transparent);
     border: 0;
-    box-shadow: var(--bar);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 55%, transparent), var(--bar);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    transition: background-color 0.4s;
+  }
+  /* At night it also dims what passes behind, so white pictures do not wash out the words */
+  .dark .header-glass {
+    -webkit-backdrop-filter: blur(14px) brightness(0.55);
+    backdrop-filter: blur(14px) brightness(0.55);
+  }
+  .header-glass .nav-item:not([aria-current]) {
+    color: var(--ink);
+  }
+  .header-glass .day-night,
+  .header-glass .bar-icon {
+    background: color-mix(in srgb, var(--bg-solid) 45%, transparent);
+  }
+
+  /* ── The sections: a bar at the bottom, or numbers at the side ── */
+  .rail {
+    @apply fixed z-40;
+  }
+  .rail-list {
+    @apply relative;
+  }
+  .rail-item {
+    @apply relative flex items-center;
+  }
+
+  /* Phones and tablets: icons along the bottom edge, with no box around them. The page melts
+     away behind, so no line of text is cut or shows below. The chat avatar (.chat-key)
+     stands in the space at the end. Not on the first screen: see useBar.ts. */
+  @media (max-width: 1023.98px) {
+    .top-bar,
+    .rail {
+      transition: transform 0.45s var(--ease-out);
+    }
+    .top-bar[data-away='true']:not(:has(:focus-visible)) {
+      transform: translateY(calc(-100% - 2rem));
+    }
+    .rail {
+      @apply inset-x-0 bottom-0;
+    }
+    .rail:not([data-bar='bottom']):not(:has(:focus-visible)) {
+      transform: translateY(calc(100% + 2rem));
+    }
+    .rail .rail-list {
+      @apply flex items-center justify-center pl-2 pr-[4.75rem];
+      height: var(--bar-foot);
+      padding-bottom: var(--bar-rest);
+      background: none;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .rail-list::before {
+      content: '';
+      position: absolute;
+      inset: -1.5rem 0 0;
+      z-index: -1;
+      pointer-events: none;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      -webkit-mask-image: linear-gradient(to top, #000 52%, rgb(0 0 0 / 0.82) 66%, rgb(0 0 0 / 0.35) 84%, transparent);
+      mask-image: linear-gradient(to top, #000 52%, rgb(0 0 0 / 0.82) 66%, rgb(0 0 0 / 0.35) 84%, transparent);
+    }
+    /* The close has a warmer sky (.close), so there the bar melts into that */
+    .rail-list:has([href='#contact'][aria-current])::before {
+      background: linear-gradient(var(--glow), var(--glow)), var(--dusk);
+      opacity: 0.85;
+    }
+    .rail-cell {
+      @apply flex flex-1 justify-center;
+    }
+    .rail-number {
+      display: none;
+    }
+    /* Seven icons share the width, so on small phones each is a little narrower than 44px */
+    .rail-item {
+      @apply h-11 w-full max-w-11 justify-center;
+    }
+    .rail-icon {
+      @apply h-[1.375rem] w-[1.375rem];
+    }
+    .rail-label {
+      @apply sr-only;
+    }
+    .rail-list .rail-marker {
+      @apply left-0;
+      width: var(--size);
+      height: var(--size);
+      transform: translateX(var(--left));
+    }
+  }
+  /* Tablets, and phones on their side: the icons stay together in the middle */
+  @media (min-width: 600px) and (max-width: 1023.98px) {
+    .rail .rail-list {
+      @apply px-[4.75rem];
+    }
+    .rail-cell {
+      max-width: 5.5rem;
+    }
+  }
+  @media (max-width: 359.98px) {
+    .rail .rail-list {
+      @apply pl-0.5 pr-[4.25rem];
+    }
+  }
+  /* Small laptops: the menu bar at the top has these links */
+  @media (min-width: 1024px) and (max-width: 1279.98px) {
+    .rail {
+      display: none;
+    }
+  }
+
+  /* Large screens: a rail at the side */
+  @media (min-width: 1280px) {
+    .rail {
+      @apply right-3 top-1/2 -translate-y-1/2;
+    }
+    .rail-list {
+      @apply rounded-[1.75rem] p-1.5;
+    }
+    .rail-marker {
+      @apply inset-x-1.5 top-1.5 h-11;
+      transform: translateY(calc(var(--at) * 2.75rem));
+    }
+    .rail-icon {
+      display: none;
+    }
+    .rail-item {
+      @apply h-11 min-w-11 justify-end text-sm;
+    }
+    .rail-number {
+      @apply w-11 text-center tabular-nums;
+    }
+    .rail-label {
+      @apply overflow-hidden whitespace-nowrap opacity-0;
+      max-width: 0;
+      transition: max-width 0.5s var(--ease-out), padding 0.5s var(--ease-out), opacity 0.35s;
+    }
+    .rail[data-open='true'] .rail-label {
+      @apply pl-4 opacity-100;
+      max-width: 7rem;
+    }
   }
   .panel {
     @apply rounded-[1.75rem] p-5 md:p-8;
@@ -326,50 +488,206 @@ figcaption {
     text-decoration-color: currentColor;
   }
 
-  /* ── Technical skills: tool logos on soft keys ── */
+  /* ── Technical skills: a row of icons, and an overview or the projects of the selected one ── */
+  .tools {
+    @apply grid grid-cols-4 gap-y-5 min-[540px]:grid-cols-6 md:gap-y-7 lg:-mx-2.5 lg:grid-cols-12;
+  }
+  /* The number rail stands close to the page here */
+  @media (min-width: 1280px) and (max-width: 1439.98px) {
+    .tools,
+    .uses {
+      @apply mr-8;
+    }
+  }
   .tool {
-    @apply flex flex-col items-center gap-2.5 whitespace-nowrap pb-3 text-center text-[0.8125rem] font-semibold md:gap-3 md:pb-4 md:text-base;
-    /* The reveal mask must not cut the soft shadow */
-    padding-right: 0.75rem;
+    @apply flex w-full flex-col items-center gap-1.5 whitespace-nowrap py-1 text-[0.8125rem] font-semibold text-muted md:gap-2 md:text-sm;
+    transition: color 0.25s;
   }
-  .tool-key {
-    @apply flex h-[4.5rem] w-full items-center justify-center rounded-[1.5rem] text-[1.75rem] md:h-28 md:rounded-[2.25rem] md:text-5xl;
-    color: var(--brand);
-    background: var(--neu);
-    box-shadow: var(--neu-out);
-    transition: box-shadow 0.25s var(--ease-out);
+  .tool:hover,
+  .tool[aria-pressed='true'] {
+    @apply text-ink;
   }
-  .tool-key svg {
-    transition: transform 0.25s var(--ease-out);
+  .tool-icon {
+    @apply relative isolate flex h-[3.25rem] w-[3.25rem] items-center justify-center text-[1.5rem] md:h-16 md:w-16 md:text-[1.75rem];
+    transition: color 0.25s;
   }
-  .tool:hover .tool-key {
-    box-shadow: var(--neu-in);
+  /* Selected: the same gold as in the menu bar */
+  .tool-icon::before {
+    content: '';
+    @apply absolute inset-0 -z-10 rounded-full;
+    background: #fdc21d;
+    box-shadow: var(--well);
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 0.25s, transform 0.45s var(--ease-out);
   }
-  .tool:hover .tool-key svg {
-    transform: scale(0.94);
+  .tool[aria-pressed='true'] .tool-icon {
+    color: var(--accent-ink);
+  }
+  .tool[aria-pressed='true'] .tool-icon::before {
+    opacity: 1;
+    transform: none;
+  }
+  .tool:focus-visible {
+    outline: 0;
+  }
+  .tool:focus-visible .tool-icon {
+    border-radius: 999px;
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+  }
+  .uses {
+    @apply mt-9 md:mt-12 md:min-h-[17rem];
+  }
+  .uses > li {
+    @apply border-t border-line last:border-b;
+    animation: use-in 0.45s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 30ms);
+  }
+  /* Project at the left, what the skill does there at the right; one above the other on phones */
+  .use {
+    @apply grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 text-left md:grid-cols-[13rem_minmax(0,1fr)_auto] md:gap-x-8 lg:grid-cols-[18rem_minmax(0,1fr)_auto];
+  }
+  .use-name {
+    @apply font-bold leading-snug lg:text-lg lg:leading-snug;
+    transition: color 0.25s;
+  }
+  .use-what {
+    @apply col-span-2 row-start-2 leading-snug text-muted md:col-span-1 md:col-start-2 md:row-start-1 lg:text-lg lg:leading-snug;
+  }
+  .use-arrow {
+    @apply text-muted md:col-start-3;
+    transition: transform 0.45s var(--ease-out), color 0.25s;
+  }
+  button.use:hover .use-name,
+  button.use:hover .use-arrow {
+    color: var(--accent-text);
+  }
+  button.use:hover .use-arrow {
+    transform: translate(2px, -2px);
   }
 
-  /* ── About: the portrait turns to face the reader ── */
-  .portrait {
-    position: relative;
-    aspect-ratio: 4 / 5;
-    border-radius: 1.75rem;
-    overflow: hidden;
+  /* ── About: a portrait with no frame that keeps turning ── */
+  .about {
+    @apply relative pb-14;
+    overflow-x: clip; /* the drifting portrait is a little wider than a phone */
   }
-  .portrait-frame {
+  /* Upright screens: across the full width, from under the menu bar down into the words */
+  .about-side {
+    position: relative;
+    height: min(122vw, 66svh);
+  }
+  .about-portrait {
     position: absolute;
     inset: 0;
-    opacity: 0;
-    transition: opacity 0.6s ease-in-out;
+    /* Long and eased, so the hat comes out of the light and never looks cut */
+    -webkit-mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.1) 6%, rgb(0 0 0 / 0.5) 16%, #000 30%, #000 72%, rgb(0 0 0 / 0.55) 86%, transparent);
+    mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.1) 6%, rgb(0 0 0 / 0.5) 16%, #000 30%, #000 72%, rgb(0 0 0 / 0.55) 86%, transparent);
   }
-  .portrait-frame.is-active {
+  /* A slow drift, so the portrait is never quite still. Always larger than its space, so no
+     edge shows. It rests while out of sight. */
+  .about-drift {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    transform-origin: 50% 42%;
+    animation: drift 11s ease-in-out infinite alternate paused;
+  }
+  .about-portrait.is-live .about-drift {
+    animation-play-state: running;
+  }
+  .about-photo {
+    object-fit: cover;
+    object-position: 50% 32%;
+    opacity: 0;
+    /* The two pictures of a turn add up to one whole, so the sky never shows through */
+    mix-blend-mode: plus-lighter;
+    transition: opacity 0.75s ease-in-out;
+  }
+  .about-photo.is-on {
     opacity: 1;
   }
-  /* Beside text that runs longer than the picture, the picture fills the height */
-  @media (min-width: 540px) {
-    .portrait {
-      width: 100%;
-      min-height: 100%;
+  /* Upright tablets: a smaller portrait from the left edge, as on wide screens */
+  @media (min-width: 540px) and (max-aspect-ratio: 999/1000) {
+    .about-side {
+      width: 82vw;
+      height: min(108vw, 62svh);
+      -webkit-mask-image: linear-gradient(to right, #000 58%, rgb(0 0 0 / 0.62) 74%, rgb(0 0 0 / 0.2) 88%, transparent);
+      mask-image: linear-gradient(to right, #000 58%, rgb(0 0 0 / 0.62) 74%, rgb(0 0 0 / 0.2) 88%, transparent);
+    }
+  }
+  .about-words {
+    @apply relative -mt-6 md:-mt-10;
+  }
+  .about-line {
+    @apply mt-4 font-display font-bold tracking-tight;
+    font-size: clamp(1.5rem, 6.9vw, 3rem);
+    line-height: 1.16;
+    text-wrap: balance;
+  }
+  .about-text {
+    @apply mt-4 text-muted md:mt-6 md:text-lg;
+  }
+  .about-facts {
+    @apply mt-7 border-b border-line md:mt-9;
+  }
+  .about-facts > div {
+    @apply grid grid-cols-[6.75rem_minmax(0,1fr)] border-t border-line py-3.5 leading-snug md:grid-cols-[9rem_minmax(0,1fr)] md:py-4;
+  }
+  .about-facts dt {
+    @apply text-sm leading-[1.375rem] text-muted;
+  }
+  /* Wide screens: the portrait stands at the left edge and stays while the words pass */
+  @media (min-aspect-ratio: 1/1) {
+    .about {
+      @apply flex min-h-[100svh] items-center pb-16 pt-28 short:!pb-10 short:!pt-20;
+    }
+    .about-side {
+      --w: min(52vw, 92svh);
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: max(0px, 50vw - var(--w));
+      width: var(--w);
+      height: auto;
+      -webkit-mask-image: linear-gradient(to right, #000 55%, rgb(0 0 0 / 0.62) 74%, rgb(0 0 0 / 0.2) 88%, transparent);
+      mask-image: linear-gradient(to right, #000 55%, rgb(0 0 0 / 0.62) 74%, rgb(0 0 0 / 0.2) 88%, transparent);
+    }
+    .about-portrait {
+      position: sticky;
+      inset: 0 auto auto;
+      height: 100svh;
+      -webkit-mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.1) 5%, rgb(0 0 0 / 0.5) 13%, #000 25%, #000 76%, rgb(0 0 0 / 0.5) 89%, transparent);
+      mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.1) 5%, rgb(0 0 0 / 0.5) 13%, #000 25%, #000 76%, rgb(0 0 0 / 0.5) 89%, transparent);
+    }
+    .about-words {
+      margin: 0 0 0 auto;
+      width: 53%;
+    }
+    .about-line {
+      @apply mt-6 short:!mt-3;
+      font-size: clamp(1.375rem, min(3.3vw, 5.4svh), 3rem);
+    }
+    .about-text {
+      @apply mt-5 lg:text-lg;
+    }
+    .about-facts {
+      @apply mt-8 short:!mt-5;
+    }
+  }
+  /* So wide that the portrait no longer reaches the edge: it fades out on both sides */
+  @media (min-aspect-ratio: 184/100) {
+    .about-side {
+      -webkit-mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.2) 8%, rgb(0 0 0 / 0.62) 18%, #000 32%, #000 55%, rgb(0 0 0 / 0.62) 74%, rgb(0 0 0 / 0.2) 88%, transparent);
+      mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.2) 8%, rgb(0 0 0 / 0.62) 18%, #000 32%, #000 55%, rgb(0 0 0 / 0.62) 74%, rgb(0 0 0 / 0.2) 88%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .about-photo {
+      transition: none;
+    }
+    .about-drift {
+      animation: none;
     }
   }
 
@@ -449,14 +767,20 @@ figcaption {
         time. No boxes, lines or dots; the words carry it. ── */
   .journey-stage {
     container-type: inline-size;
-    @apply flex flex-col pt-28;
+    @apply relative flex flex-col pt-24 md:pt-28;
   }
   /* Grass, tree, sun and the hat. Its lower edge melts into the page. */
   .meadow {
     @apply pointer-events-none relative order-1 mt-6 h-44;
     overflow-x: clip; /* the sun's glow may reach above */
   }
-  .meadow canvas {
+  /* A finger or cursor is moving the plants */
+  .holding {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .meadow-land {
     position: absolute;
     bottom: 0;
     left: 0;
@@ -493,25 +817,45 @@ figcaption {
     left: 0;
     opacity: 0;
     will-change: transform;
-    filter: drop-shadow(0 10px 12px rgba(120, 85, 25, 0.22));
+  }
+  /* Lies over the sun or moon and over the words. Nothing to see until it is pointed at. */
+  .sun-switch {
+    @apply absolute left-0 top-0 rounded-full;
+    z-index: 3;
+    visibility: hidden;
+    box-shadow: 0 0 0 0.5rem rgb(255 214 90 / 0);
+    transition: box-shadow 0.35s;
+  }
+  @media (hover: hover) {
+    .sun-switch:hover {
+      box-shadow: 0 0 0 0.5rem rgb(255 214 90 / 0.28);
+    }
+  }
+  .sun-switch:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 4px;
+  }
+  .dark .meadow-hat {
+    filter: brightness(0.8) saturate(0.85);
   }
   /* One quiet line: role, company, dates */
   .chapter-meta {
-    @apply mb-4 flex flex-wrap gap-x-5 gap-y-0.5 text-muted lg:text-lg;
+    @apply mb-3 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.9375rem] text-muted md:mb-4 md:gap-x-5 md:text-base lg:text-lg;
   }
+  /* Phones: the role has its own row, so every headline starts at the same height */
   .chapter-meta strong {
-    @apply font-semibold text-accent-text;
+    @apply basis-full font-semibold text-accent-text md:basis-auto;
   }
   .chapter-lede {
-    @apply text-xl font-semibold leading-snug text-ink lg:text-2xl;
+    @apply text-[1.0625rem] font-semibold leading-snug text-ink md:text-xl lg:text-2xl;
     text-wrap: balance;
   }
   .chapter-detail {
-    @apply mt-4 max-w-[34rem] text-muted lg:text-lg;
+    @apply mt-3 max-w-[34rem] text-[0.9375rem] text-muted md:mt-4 md:text-base lg:text-lg;
     text-wrap: balance;
   }
   .chapter-stat {
-    @apply font-display text-5xl font-bold leading-none text-ink;
+    @apply font-display text-4xl font-bold leading-none text-ink md:text-5xl;
   }
   .journey-title {
     @apply px-5 md:px-8;
@@ -528,11 +872,11 @@ figcaption {
     font-size: clamp(2.75rem, 13cqw, 6rem);
   }
   .chapter-line {
-    font-size: clamp(2.125rem, 8cqw, 3.75rem);
+    font-size: clamp(1.75rem, 8.6cqw, 3.75rem);
     text-wrap: balance;
   }
   .journey-scroller {
-    @apply mt-12 overflow-x-auto overflow-y-hidden overscroll-x-contain;
+    @apply mt-8 overflow-x-auto overflow-y-hidden overscroll-x-contain md:mt-12;
     scrollbar-width: none;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: 1.25rem;
@@ -552,33 +896,61 @@ figcaption {
       @apply mt-6;
     }
   }
+  /* Names the next slide; a tap goes there. Clear glass like the menu bar. The
+     bottom bar already says where you are, so there is no second count here. */
   .journey-cue {
-    display: none;
+    @apply ml-5 mt-5 flex min-h-11 items-center gap-3 self-start whitespace-nowrap rounded-full py-2 pl-5 pr-2 text-sm font-semibold text-ink md:ml-8;
+    background: color-mix(in srgb, var(--bg-solid) 62%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 55%, transparent), var(--neu-near);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    cursor: pointer;
+  }
+  .journey-cue svg {
+    animation: cue 1.8s var(--ease-out) infinite;
+  }
+  /* The next slide is to the right; after the last one, the page goes on below */
+  .journey-cue-arrow {
+    @apply flex h-7 w-7 items-center justify-center rounded-full;
+    color: var(--accent-ink);
+    background: #fdc21d;
+    transform: rotate(-90deg);
+    transition: transform 0.35s var(--ease-out);
+  }
+  .journey-cue[data-end] .journey-cue-arrow {
+    transform: none;
   }
   .journey-scroller::-webkit-scrollbar {
     display: none;
   }
   .journey-track {
-    @apply flex w-max gap-8 px-5 pb-4 md:gap-16 md:px-8;
+    @apply flex w-max gap-10 px-5 pb-1 md:gap-16 md:px-8;
   }
+  /* As wide as the screen, and the gap is as wide as both side margins: the slides next
+     to this one are fully out of sight, never half a letter at the edge. */
   .chapter {
-    @apply flex flex-col gap-8;
-    width: min(100cqw - 4rem, 44rem);
+    @apply flex flex-col gap-5 md:gap-8;
+    width: calc(100cqw - 2.5rem);
     scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
   .chapter-facts {
-    @apply grid gap-7;
+    @apply grid gap-5 md:gap-7;
   }
 
   @media (min-width: 768px) {
     .journey-scroller {
       scroll-padding-inline: 2rem;
     }
+    .chapter {
+      width: calc(100cqw - 4rem);
+    }
   }
 
-  /* Large screens: the hero fades out and this fades in on the same spot, then
-     page scroll moves the story. Must match PINNED in Experience.tsx. */
-  @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  /* Large screens and upright phones: the hero fades out and this fades in on the same
+     spot, then page scroll moves the story. Must match PINNED in Experience.tsx. */
+  @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference),
+    (max-width: 1023px) and (max-aspect-ratio: 999/1000) and (min-height: 540px) and (prefers-reduced-motion: no-preference) {
     .js #home {
       height: 180svh;
     }
@@ -600,6 +972,10 @@ figcaption {
       padding: 0;
       overflow: hidden;
       pointer-events: auto;
+      /* Sideways swipes turn the slides; the browser must not read them as "go back" */
+      touch-action: pan-y pinch-zoom;
+      /* When a phone hides its address bar, the ground reaches the new bottom edge */
+      box-shadow: 0 calc(100lvh - 100svh) 0 0 var(--soil);
     }
     /* Every chapter shares one spot; Experience.tsx moves the parts */
     .js .journey-title,
@@ -636,22 +1012,11 @@ figcaption {
       position: absolute;
       bottom: 1.5rem;
       left: 50%;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
+      margin: 0;
       transform: translateX(-50%);
-      min-height: 2.75rem;
-      padding: 0.5rem 1rem;
-      border-radius: 999px;
-      background: var(--neu);
-      box-shadow: var(--neu-near);
-      @apply text-sm font-semibold text-ink;
-      cursor: pointer;
     }
-    .js .journey-cue svg {
-      animation: cue 1.8s var(--ease-out) infinite;
+    .js .journey-cue-arrow {
+      transform: none;
     }
     .js .journey-scroller,
     .js .journey-track {
@@ -678,8 +1043,97 @@ figcaption {
       height: auto;
       margin: 0;
     }
-    .js .meadow canvas {
+    .js .meadow-land {
       height: 55%;
+    }
+  }
+
+  /* Upright phones and tablets: hat and sun in the sky above, words in the middle, grass
+     and the pill below, all on one screen */
+  @media (max-width: 1023px) and (max-aspect-ratio: 999/1000) and (min-height: 540px) and (prefers-reduced-motion: no-preference) {
+    .js .journey-title,
+    .js .chapter {
+      left: 1.25rem;
+      width: calc(100cqw - 2.5rem);
+    }
+    .js .chapter {
+      gap: 1.25rem;
+      padding-top: max(8.75rem, 46svh - 8.3rem);
+    }
+    .js .journey-word {
+      font-size: 13cqw;
+    }
+    .js .chapter-line {
+      font-size: clamp(1.75rem, 8.6cqw, 3.75rem);
+      line-height: 1;
+    }
+    .js .chapter-facts {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+    .js .say-hi {
+      margin-top: 2.5rem;
+    }
+    /* Slim, just above the bottom bar */
+    .js .journey-cue {
+      left: 0.75rem;
+      bottom: calc(var(--bar-foot) + 1.25rem);
+      transform: none;
+      transition: translate 0.45s var(--ease-out);
+      @apply min-h-9 gap-2 py-1 pl-4 pr-1.5 text-[0.8125rem];
+    }
+    .js .journey-cue-arrow {
+      @apply h-6 w-6;
+    }
+  }
+  @media (max-width: 1023px) and (max-aspect-ratio: 999/1000) and (min-height: 540px) and (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+    .js .journey-title,
+    .js .chapter {
+      left: 2rem;
+      width: calc(100cqw - 4rem);
+    }
+    .js .chapter {
+      gap: 2rem;
+    }
+  }
+  /* Tablets: in the middle */
+  @media (min-width: 768px) and (max-width: 1023px) and (max-aspect-ratio: 999/1000) and (min-height: 540px) and (prefers-reduced-motion: no-preference) {
+    .js .journey-cue {
+      left: 50%;
+      transform: translateX(-50%);
+    }
+  }
+  /* The shortest phones have no room for the two numbers */
+  @media (max-width: 1023px) and (max-aspect-ratio: 999/1000) and (min-height: 540px) and (prefers-reduced-motion: no-preference) and (max-height: 620px) {
+    .js .chapter-facts dl {
+      display: none;
+    }
+  }
+
+  /* A finger moves the story itself, and the page comes to rest on a slide: one swipe,
+     one slide, however hard. The places match map() in Experience.tsx. Only while people
+     use touch, and never while a link glides the page (see SmoothScroll.tsx). */
+  .journey-stop {
+    display: none;
+  }
+  @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference),
+    (max-width: 1023px) and (max-aspect-ratio: 999/1000) and (min-height: 540px) and (prefers-reduced-motion: no-preference) {
+    .js .journey-stop {
+      position: absolute;
+      top: calc(30svh + var(--i) * 51.6svh);
+      display: block;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+    /* The numbers in the hero */
+    .js #home .journey-stop {
+      top: 57svh;
+    }
+    html.by-touch:not(.is-gliding) {
+      scroll-snap-type: y proximity;
     }
   }
 
@@ -689,7 +1143,7 @@ figcaption {
       transform: translateY(-2px);
     }
     50% {
-      transform: translateY(4px);
+      transform: translateY(2px);
     }
   }
 
@@ -722,7 +1176,8 @@ figcaption {
     transform-origin: 78px 91px;
     animation: wave 3.2s ease-in-out infinite;
   }
-  @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference),
+    (max-width: 1023px) and (max-aspect-ratio: 999/1000) and (min-height: 540px) and (prefers-reduced-motion: no-preference) {
     .js .say-hi-me {
       width: min(10rem, 21svh);
       height: min(10rem, 21svh);
@@ -733,56 +1188,15 @@ figcaption {
     }
   }
 
-  /* ── Menus that grow out of their button ── */
-  .menu-morph {
-    display: grid;
-    grid-template-rows: 0fr;
-    visibility: hidden;
-    transition: grid-template-rows 0.45s var(--ease-out), visibility 0.45s;
-  }
-  .menu-morph > * {
-    overflow: hidden;
-    min-height: 0;
-  }
-  .menu-morph.is-open {
-    grid-template-rows: 1fr;
-    visibility: visible;
-  }
-  .menu-morph li {
-    opacity: 0;
-    transform: translateY(-8px);
-    transition: opacity 0.25s, transform 0.35s var(--ease-out);
-  }
-  .menu-morph.is-open li {
-    opacity: 1;
-    transform: none;
-    transition-delay: calc(80ms + var(--i) * 35ms);
-  }
-  .burger {
-    @apply relative block h-3.5 w-[1.125rem];
-  }
-  .burger span {
-    @apply absolute left-0 h-0.5 w-full rounded-full bg-current;
-    transition: transform 0.35s var(--ease-out), opacity 0.2s;
-  }
-  .burger span:nth-child(2) {
-    top: 6px;
-  }
-  .burger span:nth-child(3) {
-    top: 12px;
-  }
-  [aria-expanded='true'] .burger span:nth-child(1) {
-    transform: translateY(6px) rotate(45deg);
-  }
-  [aria-expanded='true'] .burger span:nth-child(2) {
-    opacity: 0;
-  }
-  [aria-expanded='true'] .burger span:nth-child(3) {
-    transform: translateY(-6px) rotate(-45deg);
-  }
   /* Day and night: the gold well glides to the one that is on */
   .day-night {
     @apply relative flex h-12 shrink-0 rounded-full p-1 text-lg text-muted;
+    background: color-mix(in srgb, var(--ink) 4%, var(--bg-solid));
+    box-shadow: var(--track);
+  }
+  /* A single icon beside it, sunk into the bar in the same way */
+  .bar-icon {
+    @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg text-ink;
     background: color-mix(in srgb, var(--ink) 4%, var(--bg-solid));
     box-shadow: var(--track);
   }
@@ -796,9 +1210,21 @@ figcaption {
 
   /* ── Chat: a small avatar whose speech bubble opens into the chat ── */
   .chat-key {
-    @apply fixed bottom-3 right-3 z-[71] h-14 w-14 rounded-full md:bottom-6 md:right-6 md:h-20 md:w-20 short:!bottom-3 short:!right-3 short:!h-14 short:!w-14;
+    @apply fixed right-3 z-[71] h-14 w-14 rounded-full lg:right-6 lg:h-20 lg:w-20 short:!right-3 short:!h-14 short:!w-14;
+    bottom: 0.75rem;
     filter: drop-shadow(0 6px 10px rgba(60, 45, 10, 0.22));
-    transition: transform 0.35s var(--ease-out);
+    transition: transform 0.35s var(--ease-out), translate 0.45s var(--ease-out);
+  }
+  /* Phones and tablets: the avatar stands at the end of the bottom bar */
+  @media (max-width: 1023.98px) {
+    body:has(.rail[data-bar='bottom']) .chat-key {
+      translate: 0 calc(4rem - var(--bar-foot));
+    }
+  }
+  @media (min-width: 1024px) and (min-height: 501px) {
+    .chat-key {
+      bottom: 1.5rem;
+    }
   }
   .chat-key:hover {
     transform: translateY(-3px);
@@ -822,7 +1248,7 @@ figcaption {
     animation: blink 5s infinite;
   }
   .chat-hint {
-    @apply absolute -left-4 -top-2 flex h-5 items-center gap-[3px] rounded-full rounded-br-[0.25rem] px-2 md:-left-7 md:-top-3 md:h-7 md:gap-1 md:px-2.5 short:!-left-4 short:!-top-2 short:!h-5;
+    @apply absolute -left-4 -top-2 flex h-5 items-center gap-[3px] rounded-full rounded-br-[0.25rem] px-2 lg:-left-7 lg:-top-3 lg:h-7 lg:gap-1 lg:px-2.5 short:!-left-4 short:!-top-2 short:!h-5;
     background: var(--neu);
     border: 1px solid var(--neu-edge);
     transform-origin: 100% 100%;
@@ -833,12 +1259,12 @@ figcaption {
     transform: scale(0.4);
   }
   .chat-hint i {
-    @apply h-1 w-1 rounded-full md:h-1.5 md:w-1.5;
+    @apply h-1 w-1 rounded-full lg:h-1.5 lg:w-1.5;
     background: var(--accent-text);
   }
   .chat-box {
-    --foot: 5rem;
-    @apply fixed right-3 z-[70] flex w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[1.75rem] rounded-br-lg md:right-6 short:!right-3;
+    --foot: calc(var(--bar-foot) + 1rem);
+    @apply fixed right-3 z-[70] flex w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[1.75rem] rounded-br-lg lg:right-6 short:!right-3;
     bottom: var(--foot);
     height: min(36rem, calc(100svh - var(--foot) - 0.75rem));
     background: var(--bg-solid);
@@ -846,7 +1272,7 @@ figcaption {
     box-shadow: 0 20px 44px -14px rgba(60, 45, 10, 0.3);
     transform-origin: 100% 100%;
   }
-  @media (min-width: 768px) and (min-height: 501px) {
+  @media (min-width: 1024px) and (min-height: 501px) {
     .chat-box {
       --foot: 7.75rem;
     }
@@ -916,6 +1342,22 @@ figcaption {
   }
 }
 
+@keyframes drift {
+  from {
+    transform: translate(-1.2%, 0.4%) scale(1.03);
+  }
+  to {
+    transform: translate(1.6%, -1%) scale(1.075);
+  }
+}
+
+@keyframes use-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 @keyframes wave {
   0%,
   50%,
@@ -963,19 +1405,20 @@ figcaption {
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton,
+  .uses > li,
   .avatar-eyes,
   .avatar-wave,
   .smart-image.is-slow {
     animation: none;
   }
-  .menu-morph,
-  .menu-morph li,
   .card,
   .marker,
+  .top-bar,
+  .rail,
+  .journey-cue,
   .chat-key,
   .chat-hint,
-  .avatar-hat,
-  .burger span {
+  .avatar-hat {
     transition: none;
   }
 }
@@ -1025,54 +1468,125 @@ figcaption {
 /* The shape of the screen picks the layout: 1/1 and up is `side` in tailwind.config.js,
    999/1000 and down is everything else. */
 
-/* Taller than wide (phones, upright tablets): the portrait fills the top and melts
-   into the page colour before the copy starts, so no text sits on the picture. */
+/* Taller than wide (phones, upright tablets): one picture behind everything, as on wide
+   screens. The face stays clear above the name; from the chin down the portrait thins
+   out into its own clouds (HeroFrames.tsx), and the words stand in them. --copy is the height of the words, buttons
+   and bottom padding, so it has to change with them. */
 @media (max-aspect-ratio: 999/1000) {
-  #home .hero-frame-mask {
-    bottom: auto;
-    height: 54svh;
-    -webkit-mask-image: linear-gradient(#000 52%, transparent 88%);
-    mask-image: linear-gradient(#000 52%, transparent 88%);
+  #home {
+    --foot: 2rem;
+    --copy: calc(33.25rem + var(--foot) - 2rem);
+  }
+  .hero-photo {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    /* On very tall phones the width sets the size, or the hat would leave the screen */
+    height: min((100svh - var(--copy)) * 1.6, 162vw + 1.75rem, 100svh);
+  }
+  /* The same tint as beside the words on wide screens, from the name down */
+  #home .hero-veil {
+    --from: calc(100svh - var(--copy));
+    background: linear-gradient(
+      transparent calc(var(--from) - 3rem),
+      rgba(255, 251, 238, 0.42) calc(var(--from) + 1rem),
+      rgba(255, 251, 238, 0.6) calc(var(--from) + 6rem)
+    );
+  }
+  .dark #home .hero-veil {
+    background: linear-gradient(
+      transparent calc(var(--from) - 5rem),
+      rgba(17, 24, 38, 0.74) var(--from),
+      rgba(17, 24, 38, 0.86) calc(var(--from) + 7rem)
+    );
+  }
+  .hero-stage,
+  .hero-still {
+    padding-bottom: var(--foot);
+  }
+  /* The numbers start on the same line as the name did */
+  .hero-stage .hero-proof {
+    min-height: calc(var(--copy) - var(--foot));
   }
 }
-@media (max-aspect-ratio: 999/1000) and (min-width: 768px) {
-  #home .hero-frame-mask {
-    height: 57svh;
-  }
-}
-/* Phones: one row less, and room for the chat button */
+/* Phones: one row less, to leave room for the chat button */
 @media (max-aspect-ratio: 999/1000) and (max-width: 767px) {
-  .hero-proof {
-    padding-bottom: 4rem;
+  #home {
+    --copy: calc(22.8rem + 19.1vw);
   }
   .hero-work > :last-child {
     display: none;
   }
 }
-/* Short phones: only what fits below the face */
-@media (max-aspect-ratio: 999/1000) and (max-height: 740px) {
+/* Most phones, once the browser bars are on screen: closer together */
+@media (max-aspect-ratio: 999/1000) and (max-width: 767px) and (max-height: 740px) {
+  #home {
+    --foot: 1.5rem;
+    --copy: calc(17.4rem + 19.1vw);
+  }
   .hero-badge {
     display: none;
   }
+  #home .hero-title {
+    padding-bottom: 0.25rem;
+  }
+  #home .hero-words .t-lede {
+    margin-top: 0.75rem;
+  }
+  #home .hero-more {
+    margin-top: 0.625rem;
+    line-height: 1.5;
+  }
+  #home .hero-actions {
+    margin-top: 1.25rem;
+  }
+  #home .hero-links {
+    margin-top: 1rem;
+  }
+  .hero-stage .hero-proof {
+    margin-bottom: 1rem;
+  }
+  .hero-proof > div {
+    margin-top: 1.25rem;
+  }
+  .hero-proof .hero-work {
+    margin-top: 1.5rem;
+    font-size: 0.9375rem;
+  }
 }
-@media (max-aspect-ratio: 999/1000) and (max-height: 680px) {
+/* The smallest phones */
+@media (max-aspect-ratio: 999/1000) and (max-width: 767px) and (max-height: 620px) {
+  #home {
+    --foot: 1rem;
+    --copy: calc(15.6rem + 17.3vw);
+  }
+  #home .t-hero {
+    font-size: 9.6vw;
+  }
+  #home .hero-words .t-lede {
+    margin-top: 0.5rem;
+    font-size: 1.05rem;
+  }
+  #home .hero-more {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+  }
+  #home .hero-actions {
+    margin-top: 1rem;
+  }
+  #home .hero-links {
+    margin-top: 0.75rem;
+  }
   .hero-work > :not(:first-child) {
     display: none;
   }
 }
-@media (max-aspect-ratio: 999/1000) and (max-height: 620px) {
-  .hero-proof {
-    padding-bottom: 0;
-  }
-  .hero-links {
-    display: none;
-  }
-  #home .hero-frame-mask {
-    height: 47svh;
-  }
-  /* The buttons stay above the chat button */
-  .hero-stage {
-    padding-bottom: 5rem;
+
+/* The narrowest phones: the sentence under the name takes a third row */
+@media (max-aspect-ratio: 999/1000) and (max-width: 359px) {
+  #home {
+    --copy: calc(17.1rem + 17.3vw);
   }
 }
 
@@ -1090,6 +1604,11 @@ figcaption {
   .hero-stage {
     padding-top: 6rem;
     padding-bottom: 1.5rem;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 1023.98px) {
+  .hero-stage .hero-proof {
+    margin-bottom: 3rem;
   }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 760px) {

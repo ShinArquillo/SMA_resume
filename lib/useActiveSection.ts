@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { glideTime } from './glide'
 
 /**
- * Id of the section on the middle line of the screen. The hero and Experience
- * overlap on large screens, so the later one wins while both are there and the
- * earlier one takes over again on the way back up. A clicked link is active at
+ * Id of the section on the middle line of the screen. Experience waits behind the hero
+ * where its story is pinned, so there it only counts once it has faded in. A clicked link is active at
  * once and stays so for the whole glide, so markers never hop through the
  * sections in between.
  */
@@ -21,7 +20,10 @@ export function useActiveSection(ids: readonly string[]) {
       const middle = window.innerHeight / 2
       const passed = ids.filter((id) => {
         const el = document.getElementById(id)
-        return el && el.getBoundingClientRect().top <= middle
+        if (!el) return false
+        // Below zero only where the section lies under the one before (globals.css)
+        const behind = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+        return el.getBoundingClientRect().top <= (behind < 0 ? behind * 0.3 : middle)
       })
       setActive(passed.pop() ?? ids[0])
     }

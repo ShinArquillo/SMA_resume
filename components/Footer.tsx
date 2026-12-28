@@ -34,8 +34,8 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Clear of the chat button: the links sit above it on phones, beside it from md */}
-        <div className="flex flex-col-reverse gap-x-6 gap-y-2 pb-6 pt-10 md:flex-row md:items-center md:justify-between md:pb-8 md:pr-28 min-[1440px]:pr-0">
+        {/* Clear of the bottom bar, and of the chat button on larger screens */}
+        <div className="flex flex-col-reverse gap-x-6 gap-y-2 pb-24 pt-10 md:flex-row md:items-center md:justify-between lg:pb-8 lg:pr-28 min-[1440px]:pr-0">
           <p className="t-small">
             © {new Date().getFullYear()} {person.name}
           </p>

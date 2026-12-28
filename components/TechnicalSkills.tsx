@@ -1,5 +1,8 @@
-import type { CSSProperties } from 'react'
+'use client'
+
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { IconType } from 'react-icons'
+import { FiArrowUpRight } from 'react-icons/fi'
 import {
   SiCss3,
   SiFigma,
@@ -14,70 +17,104 @@ import {
   SiSupabase,
 } from 'react-icons/si'
 import { TbBrandCSharp } from 'react-icons/tb'
+import { overview, uses } from '@/lib/skills'
+import { openProject, projectTitle } from './Projects'
 import Reveal from './Reveal'
 import SectionShell from './SectionShell'
 
-const tools: { name: string; icon: IconType; colour: string }[] = [
-  { name: 'React', icon: SiReact, colour: '#149eca' },
-  { name: 'JavaScript', icon: SiJavascript, colour: '#e0b400' },
-  { name: 'HTML', icon: SiHtml5, colour: '#e34f26' },
-  { name: 'CSS', icon: SiCss3, colour: '#2f7fd6' },
-  { name: 'Figma', icon: SiFigma, colour: '#f24e1e' },
-  { name: 'Google Ads', icon: SiGoogleads, colour: '#4285f4' },
-  { name: 'Python', icon: SiPython, colour: '#4584b6' },
-  { name: 'Flask', icon: SiFlask, colour: '#3babc3' },
-  { name: 'PHP', icon: SiPhp, colour: '#777bb4' },
-  { name: 'C#', icon: TbBrandCSharp, colour: '#9b4f96' },
-  { name: 'PostgreSQL', icon: SiPostgresql, colour: '#4a7fb5' },
-  { name: 'Supabase', icon: SiSupabase, colour: '#2fae76' },
+const tools: { name: string; icon: IconType }[] = [
+  { name: 'React', icon: SiReact },
+  { name: 'JavaScript', icon: SiJavascript },
+  { name: 'HTML', icon: SiHtml5 },
+  { name: 'CSS', icon: SiCss3 },
+  { name: 'Figma', icon: SiFigma },
+  { name: 'Google Ads', icon: SiGoogleads },
+  { name: 'Python', icon: SiPython },
+  { name: 'Flask', icon: SiFlask },
+  { name: 'PHP', icon: SiPhp },
+  { name: 'C#', icon: TbBrandCSharp },
+  { name: 'PostgreSQL', icon: SiPostgresql },
+  { name: 'Supabase', icon: SiSupabase },
 ]
 
-const practice = [
-  {
-    name: 'Web and desktop',
-    what: 'Progressive web apps, Chrome extensions, REST APIs, WinForms, and UI/UX design',
-  },
-  {
-    name: 'Data and AI',
-    what: 'Dashboards, SQL reporting, forecasting, visual search, LLM fine-tuning, and building with Claude Code and Cursor',
-  },
-  {
-    name: 'Growth and ads',
-    what: 'Conversion tracking, technical SEO, Microsoft Clarity, and campaign reporting',
-  },
-  {
-    name: 'Delivery',
-    what: 'Project leadership, process mapping, UAT, Automation Anywhere, documentation, and hosting (Vercel, Render, Railway)',
-  },
-]
-
-/** The tools as soft keys that press in under the pointer, then what they are used for. */
+/** The tools as one row of icons (a small grid on phones). Below it an overview of them, or,
+    once a tool is selected, its projects, each with one sentence on how it is used there.
+    Selecting the same tool again brings the overview back. */
 export default function TechnicalSkills() {
+  const [skill, setSkill] = useState<string | null>(null)
+  const toolsRef = useRef<HTMLUListElement>(null)
+  const usesRef = useRef<HTMLDivElement>(null)
+  const pressed = useRef(false)
+  const found = skill ? uses[skill] : []
+
+  // The page stays still, unless the first projects would be out of sight below; then they
+  // come up, but never so far that the icons leave the screen
+  useLayoutEffect(() => {
+    const icons = toolsRef.current?.getBoundingClientRect()
+    const list = usesRef.current?.getBoundingClientRect()
+    if (!pressed.current || !icons || !list) return
+    pressed.current = false
+    const bottom = window.innerHeight - 72
+    if (list.top + Math.min(list.height, 260) <= bottom) return
+    const by = Math.min(list.bottom - bottom, icons.top - (window.innerWidth < 1024 ? 20 : 104))
+    if (by < 24) return
+    const y = window.scrollY + by
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) window.scrollTo(0, y)
+    else window.dispatchEvent(new CustomEvent('site:scroll-to', { detail: y }))
+  }, [skill])
+
   return (
-    <SectionShell id="skills" title="Technical skills">
-      <ul className="-mr-3 grid grid-cols-3 gap-x-1 gap-y-5 min-[360px]:grid-cols-4 min-[540px]:grid-cols-6 md:gap-y-6 lg:gap-x-4">
-        {tools.map(({ name, icon: Icon, colour }, i) => (
+    <SectionShell id="skills" title="Technical skills" caption="Select a skill to see how it is used in each project.">
+      <ul ref={toolsRef} className="tools">
+        {tools.map(({ name, icon: Icon }, i) => (
           <li key={name}>
             <Reveal delay={(i % 6) * 60}>
-              <div className="tool" style={{ '--brand': colour } as CSSProperties}>
-                <span className="tool-key">
+              <button
+                type="button"
+                className="tool"
+                aria-pressed={skill === name}
+                aria-controls="skill-uses"
+                onClick={() => {
+                  pressed.current = true
+                  setSkill(skill === name ? null : name)
+                }}
+              >
+                <span className="tool-icon">
                   <Icon aria-hidden />
                 </span>
                 {name}
-              </div>
+              </button>
             </Reveal>
           </li>
         ))}
       </ul>
 
-      <dl className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 md:gap-y-8 lg:mt-14 lg:grid-cols-4">
-        {practice.map(({ name, what }) => (
-          <div key={name}>
-            <dt className="font-display text-xl font-bold tracking-tight">{name}</dt>
-            <dd className="mt-2 text-muted">{what}</dd>
-          </div>
-        ))}
-      </dl>
+      <div ref={usesRef} id="skill-uses">
+        {/* The gold icon already shows this to the eye */}
+        <p aria-live="polite" className="sr-only">
+          {skill ? `${skill}, ${found.length} ${found.length === 1 ? 'project' : 'projects'}` : 'Overview'}
+        </p>
+        <ul key={skill} className="uses">
+          {!skill &&
+            overview.map(({ name, what }, i) => (
+              <li key={name} style={{ '--i': i } as CSSProperties}>
+                <div className="use">
+                  <span className="use-name">{name}</span>
+                  <span className="use-what">{what}</span>
+                </div>
+              </li>
+            ))}
+          {found.map(({ project, what }, i) => (
+            <li key={project} style={{ '--i': i } as CSSProperties}>
+              <button type="button" className="use" onClick={() => openProject(project)}>
+                <span className="use-name">{projectTitle(project)}</span>
+                <span className="use-what">{what}</span>
+                <FiArrowUpRight aria-hidden className="use-arrow" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </SectionShell>
   )
 }

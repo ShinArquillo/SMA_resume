@@ -18,6 +18,16 @@ const PLACE = {
   stacked: { x: 0.65, y: 0.3 },
   side: { x: 0.78, y: 0.5 },
 } as const
+/** On top of the words, the picture starts this far down (rem), so the hat clears the menu
+    bar. The strip above it, behind the bar, is the picture's own top edge mirrored: this
+    share of its height, which is only sky in every frame. */
+const DROP = 1.75
+const SKY = 0.035
+/** From the chin down the portrait thins out like mist (share of its height, strength), and
+    the sea of clouds from the same frame carries on behind the words to the foot of the
+    screen, as it does on wide screens. SEA is where those clouds are in a frame. */
+const MIST = [[0.55, 1], [0.62, 0.55], [0.69, 0.24], [0.78, 0.07], [0.88, 0]]
+const SEA = { x: 0.09, y: 0.57 }
 
 /** Cut from the first 8 seconds of public/videos/hero.mp4 (1080p), played forwards: she holds
     the brim, lets it go about 40% down the scroll, then looks up. Each frame was sharpened
@@ -54,6 +64,8 @@ function pickStep() {
  */
 export default function HeroFrames({ progress }: { progress?: MotionValue<number> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  /** As tall as the portrait where it is on top of the words (.hero-photo in globals.css). */
+  const photoRef = useRef<HTMLSpanElement>(null)
   const fallback = useMotionValue(0)
   const src = progress ?? fallback
 
@@ -91,17 +103,37 @@ export default function HeroFrames({ progress }: { progress?: MotionValue<number
       }
       ctx.imageSmoothingQuality = 'high'
       const [iw, ih] = img instanceof ImageBitmap ? [img.width, img.height] : [img.naturalWidth, img.naturalHeight]
-      const scale = Math.max(W / iw, H / ih)
-      const { x, y } = window.matchMedia('(min-aspect-ratio: 1/1)').matches ? PLACE.side : PLACE.stacked
-      const left = Math.min(0, Math.max(W - iw * scale, W * x - iw * scale * FACE))
+      const side = window.matchMedia('(min-aspect-ratio: 1/1)').matches
+      const { x, y } = side ? PLACE.side : PLACE.stacked
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const drop = side ? 0 : Math.round(DROP * rem * dpr)
+      const tall = side ? H : Math.round((photoRef.current?.offsetHeight || canvas.clientHeight) * dpr)
+      const scale = Math.max(W / iw, (tall - drop) / ih)
       // Whole pixels: half a pixel off would soften the picture
-      ctx.drawImage(
-        img,
-        Math.round(left),
-        Math.round((H - ih * scale) * y),
-        Math.round(iw * scale),
-        Math.round(ih * scale)
-      )
+      const left = Math.round(Math.min(0, Math.max(W - iw * scale, W * x - iw * scale * FACE)))
+      const top = drop + Math.round((tall - drop - ih * scale) * y)
+      const width = Math.round(iw * scale)
+      ctx.clearRect(0, 0, W, H)
+      if (top > 0) {
+        ctx.save()
+        ctx.scale(1, -1)
+        ctx.drawImage(img, 0, 0, iw, ih * SKY, left, -top - 1, width, top + 1)
+        ctx.restore()
+      }
+      ctx.drawImage(img, left, top, width, Math.round(ih * scale))
+      if (!side) {
+        const mist = ctx.createLinearGradient(0, 0, 0, tall)
+        for (const [at, strength] of MIST) mist.addColorStop(at, `rgba(0, 0, 0, ${strength})`)
+        ctx.globalCompositeOperation = 'destination-in'
+        ctx.fillStyle = mist
+        ctx.fillRect(0, 0, W, H)
+        ctx.globalCompositeOperation = 'destination-over'
+        const from = Math.round(tall * MIST[0][0])
+        const deep = ih * (1 - SEA.y)
+        const wide = Math.min(iw * (1 - SEA.x), (deep * W) / (H - from))
+        ctx.drawImage(img, iw * SEA.x, ih * SEA.y, wide, deep, 0, from, W, H - from)
+        ctx.globalCompositeOperation = 'source-over'
+      }
       drawn = index
     }
 
@@ -216,5 +248,10 @@ export default function HeroFrames({ progress }: { progress?: MotionValue<number
     }
   }, [src])
 
-  return <canvas ref={canvasRef} className="h-full w-full" aria-hidden />
+  return (
+    <>
+      <canvas ref={canvasRef} className="h-full w-full" aria-hidden />
+      <span ref={photoRef} className="hero-photo" aria-hidden />
+    </>
+  )
 }

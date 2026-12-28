@@ -94,7 +94,7 @@ export const topics: Record<string, Topic> = {
       'Customers can search for a product with a photo',
       'Custom-size quotes, inventory, and orders',
       'Live delivery tracking',
-      'Built with Python, Flask, and PostgreSQL',
+      'Built with React, TypeScript, and Supabase',
     ],
     links: [{ label: 'Open the store', href: 'https://dfbsupply.store/' }],
     next: ['ai', 'furfriends', 'clients'],

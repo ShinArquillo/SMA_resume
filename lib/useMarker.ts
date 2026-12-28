@@ -21,6 +21,8 @@ export function useMarker(current: string) {
     // Also when fonts arrive or the menu appears on a wider window
     const size = new ResizeObserver(measure)
     size.observe(nav)
+    const item = nav.querySelector('[aria-current]')
+    if (item) size.observe(item)
     return () => size.disconnect()
   }, [current])
   return [ref, mark] as const

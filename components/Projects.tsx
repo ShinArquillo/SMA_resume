@@ -6,6 +6,24 @@ import Reveal from './Reveal'
 import SmartImage from './SmartImage'
 import SectionShell from './SectionShell'
 
+/** Every project on the page. */
+export type ProjectId =
+  | 'tvp-site'
+  | 'tvp-school'
+  | 'tvp-hq'
+  | 'tvp-portal'
+  | 'tvp-ops'
+  | 'tvp-logger'
+  | 'doctors-dose'
+  | 'furfriends'
+  | 'hrms'
+  | 'save-me'
+  | 'dfb'
+  | 'bookside'
+  | 'thesis-sales'
+  | 'rgo-lipa'
+  | 'pharma'
+
 type ProjectLink = {
   label: string
   href: string
@@ -13,14 +31,14 @@ type ProjectLink = {
 }
 
 type Project = {
-  id: string
+  id: ProjectId
   title: string
   tag: string
   summary: string
   description: string[]
   stack: string[]
   links?: ProjectLink[]
-  images?: { src: string; alt: string }[]
+  images: { src: string; alt: string }[]
 }
 
 const projects: Project[] = [
@@ -487,7 +505,7 @@ const projects: Project[] = [
 ]
 
 /** The owner's own order for the gallery. */
-const ORDER = [
+const ORDER: ProjectId[] = [
   'tvp-site',
   'tvp-school',
   'tvp-hq',
@@ -529,6 +547,12 @@ const CENTRED = [
 
 const ordered = ORDER.map((id) => projects.find((p) => p.id === id)!)
 
+export const projectTitle = (id: ProjectId) => projects.find((p) => p.id === id)!.title
+
+/** Opens a project's window from another section. */
+export const openProject = (id: ProjectId) =>
+  window.dispatchEvent(new CustomEvent('site:open-project', { detail: id }))
+
 /** Tall screenshots sit side by side in the project window. */
 const PORTRAIT = /tvp-portal-(clockin|payslip)|tvp-logger-panel|bookside-/
 
@@ -543,7 +567,6 @@ function ProjectTile({
   wide: boolean
   onOpen: () => void
 }) {
-  const cover = project.images?.[COVER[project.id] ?? 0]
   // Small cards only have room for the first part of the tag
   const kind = project.tag.split(' · ')[0]
   const sizes = wide
@@ -560,19 +583,13 @@ function ProjectTile({
       <span
         className="panel relative block aspect-[7/5] overflow-hidden !p-0 max-sm:rounded-[1.25rem]"
       >
-        {cover ? (
-          <SmartImage
-            src={CARD[project.id] ?? cover.src}
-            alt=""
-            fill
-            className={`object-cover ${CENTRED.includes(project.id) ? 'object-top' : 'object-left-top'}`}
-            sizes={sizes}
-          />
-        ) : (
-          <span className="absolute inset-0 flex items-center justify-center font-display text-4xl font-bold text-muted">
-            C# / .NET
-          </span>
-        )}
+        <SmartImage
+          src={CARD[project.id] ?? project.images[COVER[project.id] ?? 0].src}
+          alt=""
+          fill
+          className={`object-cover ${CENTRED.includes(project.id) ? 'object-top' : 'object-left-top'}`}
+          sizes={sizes}
+        />
       </span>
       <span className="mt-3 flex items-start gap-3 px-1 sm:mt-4">
         <span className="min-w-0 grow text-balance">
@@ -713,6 +730,15 @@ function ProjectSheet({
 
 export default function Projects() {
   const [open, setOpen] = useState<number | null>(null)
+
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const i = ORDER.indexOf((e as CustomEvent<ProjectId>).detail)
+      if (i >= 0) setOpen(i)
+    }
+    window.addEventListener('site:open-project', onOpen)
+    return () => window.removeEventListener('site:open-project', onOpen)
+  }, [])
 
   return (
     <SectionShell

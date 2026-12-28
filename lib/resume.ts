@@ -118,9 +118,9 @@ export const versions: ResumeVersion[] = [
     projects: [
       {
         title: 'DFB Smart Shop',
-        facts: ['Python, Flask'],
+        facts: ['React, TypeScript, Supabase'],
         link: links.dfb,
-        bullets: ['Client store with photo search, quotes, and inventory'],
+        bullets: ['Client store with photo search and inventory'],
       },
       {
         title: 'FurFriends',
@@ -194,7 +194,7 @@ export const versions: ResumeVersion[] = [
     projects: [
       {
         title: 'DFB Smart Shop',
-        facts: ['Python, Flask, PostgreSQL'],
+        facts: ['React, TypeScript, Supabase'],
         link: links.dfb,
         bullets: ['Led a live client store with photo search, custom quotes, inventory, and delivery tracking.'],
       },
@@ -309,7 +309,7 @@ export const versions: ResumeVersion[] = [
     projects: [
       {
         title: 'DFB Smart Shop',
-        facts: ['Python, Flask, PostgreSQL'],
+        facts: ['React, TypeScript, Supabase'],
         link: links.dfb,
         bullets: ['Led a live client store with quotes and inventory, and added an accuracy test for its photo search.'],
       },

@@ -94,7 +94,9 @@ function Intro() {
         transition={{ duration: 0.7, delay: 0.24, ease }}
         className="hero-copy hero-more mt-3 max-w-[42ch] leading-relaxed text-muted side:mt-4 md:text-lg short:!mt-2 short:!text-[0.9375rem] short:!leading-normal"
       >
-        Full-stack developer and data analyst with 15 projects so far, for clients in the
+        Full-stack developer and data analyst{' '}
+        {/* Phones: the next screen opens with this number */}
+        <span className="max-md:hidden">with 15 projects so far, </span>for clients in the
         Philippines, the US, and Dubai.
       </motion.p>
 
@@ -238,10 +240,10 @@ function Sun() {
 function Backdrop({ progress }: { progress?: MotionValue<number> }) {
   return (
     <div className="hero-dissolve absolute inset-0 overflow-hidden bg-paper">
-      <div className="hero-frame-mask absolute inset-0">
+      <div className="absolute inset-0">
         <HeroFrames progress={progress} />
       </div>
-      <div className="hero-veil hidden side:block" />
+      <div className="hero-veil" />
     </div>
   )
 }
@@ -291,7 +293,7 @@ export default function Hero() {
   if (reduce) {
     return (
       <section id="home" className="relative">
-        <div className="relative flex min-h-[88svh] items-end overflow-hidden pb-24 pt-24 side:items-center side:pb-28 side:pt-28 short:!pt-20">
+        <div className="hero-still relative flex min-h-svh items-end overflow-hidden pb-8 pt-24 side:min-h-[88svh] side:items-center side:pb-28 side:pt-28 short:!pt-20">
           <Backdrop />
           <div className="relative mx-auto w-full max-w-container px-5 md:px-8">
             <Intro />
@@ -307,6 +309,7 @@ export default function Hero() {
 
   return (
     <section id="home" ref={ref} className="relative h-[180svh]">
+      <span aria-hidden className="journey-stop" />
       <motion.div
         className="hero-leave sticky top-0 h-svh overflow-hidden"
         style={{ '--leave': leave } as MotionStyle}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { FiArrowDown, FiMail } from 'react-icons/fi'
 import { person } from '@/lib/site'
 import { glideTime } from '@/lib/glide'
@@ -15,6 +15,8 @@ interface Chapter {
   edge?: string
   role: string
   company: string
+  /** The rest of a long company name; phones leave it out. */
+  more?: string
   period: string
   /** One sentence for the story, one for the proof. The full list is on /resume. */
   lede: string
@@ -46,7 +48,8 @@ const chapters: Chapter[] = [
   {
     line: 'I learned to shape the product.',
     role: 'Product & Innovation Intern',
-    company: 'Tech Executive Labs I.T. Solutions',
+    company: 'Tech Executive Labs',
+    more: 'I.T. Solutions',
     period: 'Feb to May 2026',
     lede: 'I led information architecture and publishing workflows for the Bookside marketplace.',
     detail: 'Prototyped buyer browsing and seller analytics in Figma.',
@@ -68,7 +71,8 @@ const chapters: Chapter[] = [
 
 /** Must match the pinned media query in globals.css. */
 const PINNED =
-  '(min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)'
+  '(min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference), ' +
+  '(max-width: 1023px) and (max-aspect-ratio: 999/1000) and (min-height: 540px) and (prefers-reduced-motion: no-preference)'
 
 /** In screen heights: fade in over the hero, rest on the title, rest at the end. */
 const FADE = 0.24
@@ -140,12 +144,12 @@ export default function Experience() {
   const nextRef = useRef<HTMLSpanElement>(null)
   /** Set by the effect: moves one slide on, or false at the end. */
   const advance = useRef<() => boolean>(() => false)
-  const countRef = useRef<HTMLSpanElement>(null)
 
-  // Large screens: the section holds still and fades in where the hero faded
-  // out. Page scroll then plays the story: each chapter rests, its words leave
-  // one by one, and the next ones arrive from a new direction. Elsewhere
-  // people swipe.
+  // The section holds still and fades in where the hero faded out. Page scroll
+  // then plays the story: each chapter rests, its words leave one by one, and the
+  // next ones arrive from a new direction. A wheel moves it one slide at a time; a
+  // finger moves it directly, and the page settles on a slide (.journey-stop).
+  // Phones on their side and people who asked for less motion swipe sideways.
   useEffect(() => {
     const section = sectionRef.current
     const stage = stageRef.current
@@ -161,6 +165,10 @@ export default function Experience() {
     }))
     const last = panels.length - 1
 
+    /** One screen of the story. Not innerHeight: that changes when a phone hides its
+        address bar, and the slides would move. */
+    const screen = () => stage.offsetHeight
+
     let place = 0
     const update = () => {
       if (!pinned.matches) {
@@ -169,7 +177,7 @@ export default function Experience() {
         }
         return
       }
-      const vh = window.innerHeight
+      const vh = screen()
       const gone = -section.getBoundingClientRect().top
       const shown = clamp(gone / (FADE * vh))
       stage.style.opacity = String(Math.max(HIDDEN, shown))
@@ -179,17 +187,25 @@ export default function Experience() {
       place = p * last
     }
 
+    /** The pill dips out between slides and comes back naming the next stop. */
+    const point = (at: number) => {
+      const slide = Math.round(at)
+      const rest = Math.abs(at - slide)
+      if (cueRef.current) {
+        cueRef.current.style.opacity = String(1 - smooth((rest - 0.18) / 0.24))
+        cueRef.current.toggleAttribute('data-end', slide === last)
+      }
+      const next = NEXT[slide]
+      if (nextRef.current && nextRef.current.textContent !== next) nextRef.current.textContent = next
+    }
+
     /** Puts every part where it belongs at this point of the story. */
     const play = (at: number) => {
-      const vh = window.innerHeight
+      const vh = screen()
+      // Far enough to be seen on a narrow screen too
+      const reach = Math.max(44, 0.045 * window.innerWidth)
       progress.current = at
-      // The pill dips out between slides and comes back naming the next stop
-      const rest = Math.abs(at - Math.round(at))
-      if (cueRef.current) cueRef.current.style.opacity = String(1 - smooth((rest - 0.18) / 0.24))
-      const next = NEXT[Math.round(at)]
-      if (nextRef.current && nextRef.current.textContent !== next) nextRef.current.textContent = next
-      const count = Math.round(at) ? `${Math.round(at)} / ${last}` : ''
-      if (countRef.current && countRef.current.textContent !== count) countRef.current.textContent = count
+      point(at)
 
       panels.forEach(({ el, parts }, i) => {
         const d = at - i // -1 not here yet, 0 on stage, 1 gone
@@ -218,7 +234,7 @@ export default function Experience() {
           let [x, y] = entering || !plan ? (plan?.[kind] ?? [0, 0]) : plan.words
           if (!entering) [x, y] = plan?.zoom ? [0, -1] : [-x, -y]
           const scale = entering && plan?.zoom && kind === 'words' ? 1 - 0.06 * away : 1
-          part.style.transform = `translate3d(${x * away * 0.045 * window.innerWidth}px, ${y * away * 0.06 * vh}px, 0) scale(${scale})`
+          part.style.transform = `translate3d(${x * away * reach}px, ${y * away * 0.06 * vh}px, 0) scale(${scale})`
           part.style.opacity = String(1 - away)
         })
       })
@@ -240,6 +256,19 @@ export default function Experience() {
     /** A clicked link is gliding the page until then: the story holds still. */
     let linked = 0
     let toTitle = false
+    /** The last scroll came from a finger: the story follows it directly. */
+    let touched = false
+    let finger = [0, 0]
+    /** Where this swipe began, in slides (below 0 the hero, above 5 Projects), and whether
+        the finger is still down. */
+    let began = 0
+    let down = false
+    /** The touch was a tap on a link: the page may go any distance, however long it takes. */
+    let tapped = false
+    /** The slide a hard flick was caught on, and until when the scene ignores the last of
+        its momentum. */
+    let caught = 0
+    let calm = 0
 
     /** Shows a slide at once, without playing the ones between. */
     const snap = (i: number) => {
@@ -256,7 +285,7 @@ export default function Experience() {
     let wheelAt = 0
     let wheelSize = 0
     const map = () => {
-      const vh = window.innerHeight
+      const vh = screen()
       const top = section.getBoundingClientRect().top + window.scrollY
       const end = top + section.offsetHeight - vh
       const first = top + START * vh
@@ -283,13 +312,23 @@ export default function Experience() {
       goTo(next)
       return true
     }
-    advance.current = () => step(true)
+    /** Where people swipe: how far along the row is, 1 at the first slide, 5 at the last. */
+    const swiped = () => 1 + (last - 1) * clamp(scroller.scrollLeft / Math.max(1, scroller.scrollWidth - scroller.clientWidth))
+    advance.current = () => {
+      if (pinned.matches) return step(true)
+      const next = Math.round(swiped()) + 1
+      if (next > last) return false
+      const left = panels[next].el.offsetLeft - panels[1].el.offsetLeft
+      scroller.scrollTo({ left, behavior: still.matches ? 'instant' : 'smooth' })
+      return true
+    }
     const inStory = () => {
       const { enter, end } = map()
       return pinned.matches && window.scrollY > enter && window.scrollY <= end
     }
     const onWheel = (e: WheelEvent) => {
       const size = Math.abs(e.deltaY)
+      touched = false
       if (e.ctrlKey || size < 1 || size < Math.abs(e.deltaX)) return
       if ((e.target as Element).closest?.('[data-lenis-prevent], dialog')) return
       const now = performance.now()
@@ -314,9 +353,46 @@ export default function Experience() {
     const onKey = (e: KeyboardEvent) => {
       const down = e.key === 'ArrowDown' || e.key === 'PageDown'
       if (!down && e.key !== 'ArrowUp' && e.key !== 'PageUp') return
+      touched = false
       if (e.ctrlKey || e.altKey || e.metaKey || !inStory()) return
       if ((e.target as Element).closest?.('input, textarea, select, dialog, [role="menu"]')) return
       if (performance.now() < hold || step(down)) e.preventDefault()
+    }
+    /** The scroll position in slides, not held between the first and the last. */
+    const along = () => {
+      const { first, final } = map()
+      return ((window.scrollY - first) / (final - first)) * last
+    }
+    /** A very hard flick can break through the stops: end it on the next slide. */
+    const catchFlick = () => {
+      if (!touched || down || tapped || stepping || !pinned.matches || performance.now() < linked) return
+      const at = along()
+      const from = Math.round(began)
+      // Only slides stop it: leaving the first upwards or the last downwards is free
+      const most = began < -0.4 ? 0 : from >= last ? Infinity : from + 1
+      const least = began > last + 0.4 ? last : from <= 0 ? -Infinity : from - 1
+      const goal = at > most + 0.12 ? most : at < least - 0.12 ? least : null
+      if (goal === null) return
+      caught = goal
+      calm = performance.now() + 180
+      const { first, final } = map()
+      window.scrollTo({ top: Math.round(first + ((final - first) * goal) / last), behavior: 'instant' })
+    }
+    const onTouch = (e: TouchEvent) => {
+      const { clientX, clientY } = e.changedTouches[0]
+      down = e.touches.length > 0
+      if (e.type === 'touchstart') {
+        touched = true
+        tapped = false
+        finger = [clientX, clientY]
+        if (pinned.matches) began = along()
+        return
+      }
+      if (e.type === 'touchcancel') return
+      // A sideways swipe turns the page too, unless it went through the grass
+      if (stage.querySelector('.meadow[data-held]')) return
+      const [dx, dy] = [clientX - finger[0], clientY - finger[1]]
+      if (Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(dy) && inStory()) step(dx < 0)
     }
     const onClick = (e: MouseEvent) => {
       queued = 0
@@ -324,6 +400,7 @@ export default function Experience() {
       const href = (e.target as Element).closest?.('a[href^="#"]')?.getAttribute('href')
       if (!href || !pinned.matches) return
       stepping = 0
+      tapped = true
       const goal = document.querySelector(href)
       linked = performance.now() + (goal ? glideTime(goal) : 900) + 100
       toTitle = href === '#experience'
@@ -341,6 +418,16 @@ export default function Experience() {
       const dt = Math.min(0.033, (now - before) / 1000)
       before = now
       if (!pinned.matches) return
+      if (touched && now > linked) {
+        // Under a finger: text, hat and sun move with it
+        const to = now < calm ? caught : place
+        stop = Math.round(to)
+        stepping = speed = 0
+        if (shown === to) return
+        shown = shown < 0 ? to : shown + (to - shown) * (1 - Math.exp(-dt / 0.07))
+        if (Math.abs(to - shown) < 0.001) shown = to
+        return play(shown)
+      }
       if (stepping && (Math.abs(place - stop) < 0.05 || now > stepping)) stepping = 0
       // Scrollbar, touch and keys: well past halfway, so small moves change nothing
       if (!stepping && now > linked && Math.abs(place - stop) > 0.64) stop = Math.round(place)
@@ -383,6 +470,7 @@ export default function Experience() {
         else if (lastY > end && y <= end) goTo(last)
       }
       lastY = y
+      catchFlick()
       update()
       // Out of sight, wait on the slide people will meet first: the title from
       // above, the last slide from below
@@ -395,8 +483,9 @@ export default function Experience() {
     }
     const onSwipe = () => {
       if (pinned.matches) return
-      const most = scroller.scrollWidth - scroller.clientWidth
-      progress.current = still.matches ? last : 1 + (last - 1) * clamp(scroller.scrollLeft / Math.max(1, most))
+      const at = swiped()
+      progress.current = still.matches ? last : at
+      point(at)
     }
     const reset = () => {
       update()
@@ -414,6 +503,9 @@ export default function Experience() {
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('wheel', onWheel, { passive: false, capture: true })
     window.addEventListener('keydown', onKey)
+    window.addEventListener('touchstart', onTouch, { passive: true })
+    window.addEventListener('touchend', onTouch, { passive: true })
+    window.addEventListener('touchcancel', onTouch, { passive: true })
     window.addEventListener('click', onClick, true)
     window.addEventListener('resize', reset)
     scroller.addEventListener('scroll', onSwipe, { passive: true })
@@ -423,6 +515,9 @@ export default function Experience() {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('wheel', onWheel, { capture: true })
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('touchstart', onTouch)
+      window.removeEventListener('touchend', onTouch)
+      window.removeEventListener('touchcancel', onTouch)
       window.removeEventListener('click', onClick, true)
       window.removeEventListener('resize', reset)
       scroller.removeEventListener('scroll', onSwipe)
@@ -440,6 +535,9 @@ export default function Experience() {
 
   return (
     <section id="experience" ref={sectionRef} className="journey">
+      {NEXT.map((name, i) => (
+        <span key={name} aria-hidden className="journey-stop" style={{ '--i': i } as CSSProperties} />
+      ))}
       <div ref={stageRef} className="journey-stage">
         <Meadow progress={progress} />
 
@@ -459,7 +557,10 @@ export default function Experience() {
                 <div data-part="words">
                   <p className="chapter-meta">
                     <strong>{c.role}</strong>
-                    <span>{c.company}</span>
+                    <span>
+                      {c.company}
+                      {c.more && <span className="max-md:hidden"> {c.more}</span>}
+                    </span>
                     <span>{c.period}</span>
                   </p>
                   <h3 className="chapter-line" style={{ marginLeft: c.edge }}>
@@ -472,10 +573,10 @@ export default function Experience() {
                     <p className="chapter-detail">{c.detail}</p>
                   </div>
                   {c.stats && (
-                    <dl data-part="right" className="flex gap-8">
+                    <dl data-part="right" className="flex gap-4 md:gap-8">
                       {c.stats.map((s) => (
-                        <div key={s.label} className="flex flex-1 flex-col-reverse justify-end">
-                          <dt className="t-small mt-2">{s.label}</dt>
+                        <div key={s.label} className="flex flex-row-reverse items-center justify-end gap-2 md:flex-1 md:flex-col-reverse md:items-stretch md:gap-0">
+                          <dt className="t-small max-md:text-[0.8125rem] max-md:text-ink leading-snug md:mt-2 md:leading-normal">{s.label}</dt>
                           <dd className="chapter-stat">{s.value}</dd>
                         </div>
                       ))}
@@ -516,7 +617,7 @@ export default function Experience() {
           </ol>
         </div>
 
-        {/* A shortcut for the mouse; the keyboard has the arrow keys */}
+        {/* A shortcut for mouse and thumb; the keyboard has the arrow keys */}
         <button
           ref={cueRef}
           type="button"
@@ -527,14 +628,17 @@ export default function Experience() {
             const projects = document.getElementById('projects')
             if (advance.current() || !projects) return
             const y = projects.getBoundingClientRect().top + window.scrollY
+            // Nothing glides for people who asked for less motion
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return window.scrollTo(0, y)
             window.dispatchEvent(new CustomEvent('site:scroll-to', { detail: y }))
           }}
         >
-          <span ref={countRef} className="text-muted empty:hidden" />
           <span>
             Next: <span ref={nextRef}>{NEXT[0]}</span>
           </span>
-          <FiArrowDown />
+          <span className="journey-cue-arrow">
+            <FiArrowDown />
+          </span>
         </button>
       </div>
     </section>
