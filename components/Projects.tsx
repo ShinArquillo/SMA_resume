@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FiArrowUpRight, FiX } from 'react-icons/fi'
 import Reveal from './Reveal'
-import SmartImage from './SmartImage'
+import Shot, { fetchShot } from './Shot'
 import SectionShell from './SectionShell'
 
 /** Every project on the page. */
@@ -38,6 +38,7 @@ type Project = {
   description: string[]
   stack: string[]
   links?: ProjectLink[]
+  /** Originals in public/images/projects. After adding or changing one: npm run shots */
   images: { src: string; alt: string }[]
 }
 
@@ -547,6 +548,49 @@ const CENTRED = [
 
 const ordered = ORDER.map((id) => projects.find((p) => p.id === id)!)
 
+const cover = (project: Project) => CARD[project.id] ?? project.images[COVER[project.id] ?? 0].src
+
+/** Width of a screenshot in the project window. */
+const SHEET_SIZES = '(max-width: 1023px) calc(100vw - 4.5rem), 700px'
+
+/** Everything one project's window shows, ready before it opens. */
+function fetchProject(project: Project) {
+  project.images.forEach(({ src }, i) => {
+    const img = fetchShot(src, 'high')
+    // The ones in view first are unpacked too
+    if (i < 2) img.decode().catch(() => {})
+  })
+}
+
+/** The whole gallery, under 1 MB, a few files at a time: the cards, each project's first
+    screenshot, each one's second, and so on. */
+async function fetchGallery(stopped: () => boolean) {
+  const queue = ordered.map(cover)
+  const most = Math.max(...ordered.map((project) => project.images.length))
+  for (let i = 0; i < most; i++) {
+    for (const { images } of ordered) if (images[i]) queue.push(images[i].src)
+  }
+  const worker = async () => {
+    for (let next = queue.shift(); next && !stopped(); next = queue.shift()) {
+      const img = fetchShot(next, 'low')
+      if (img.complete) continue
+      await new Promise((done) => {
+        img.addEventListener('load', done, { once: true })
+        img.addEventListener('error', done, { once: true })
+      })
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker))
+}
+
+type NetInfo = { saveData?: boolean; effectiveType?: string }
+
+/** Data saver or a very slow line: only fetch what the visitor goes for. */
+function sparing() {
+  const net = (navigator as Navigator & { connection?: NetInfo }).connection
+  return !!net?.saveData || /2g/.test(net?.effectiveType ?? '')
+}
+
 export const projectTitle = (id: ProjectId) => projects.find((p) => p.id === id)!.title
 
 /** Opens a project's window from another section. */
@@ -559,36 +603,31 @@ const PORTRAIT = /tvp-portal-(clockin|payslip)|tvp-logger-panel|bookside-/
 /** One gallery tile: a clean screenshot with its name below. All of it is clickable. */
 function ProjectTile({
   project,
-  wide,
   onOpen,
 }: {
   project: Project
-  /** Full width on phones */
-  wide: boolean
   onOpen: () => void
 }) {
   // Small cards only have room for the first part of the tag
   const kind = project.tag.split(' · ')[0]
-  const sizes = wide
-    ? '(max-width: 539px) 100vw, (max-width: 1280px) 33vw, max(390px, 20vw)'
-    : '(max-width: 539px) 50vw, (max-width: 1280px) 33vw, max(390px, 20vw)'
+  const ready = () => fetchProject(project)
 
   return (
     <button
       type="button"
       onClick={onOpen}
+      onPointerEnter={ready}
+      onFocus={ready}
       aria-label={`View project: ${project.title}`}
       className="card"
     >
       <span
         className="panel relative block aspect-[7/5] overflow-hidden !p-0 max-sm:rounded-[1.25rem]"
       >
-        <SmartImage
-          src={CARD[project.id] ?? project.images[COVER[project.id] ?? 0].src}
+        <Shot
+          src={cover(project)}
           alt=""
-          fill
-          className={`object-cover ${CENTRED.includes(project.id) ? 'object-top' : 'object-left-top'}`}
-          sizes={sizes}
+          className={`absolute inset-0 h-full w-full object-cover ${CENTRED.includes(project.id) ? 'object-top' : 'object-left-top'}`}
         />
       </span>
       <span className="mt-3 flex items-start gap-3 px-1 sm:mt-4">
@@ -634,14 +673,7 @@ function ProjectSheet({
   const shot = (img: { src: string; alt: string }) => (
     <figure key={img.src}>
       <div className="media">
-        <SmartImage
-          src={img.src}
-          alt={img.alt}
-          width={1440}
-          height={900}
-          className="h-auto w-full"
-          sizes="(max-width: 1024px) 100vw, 720px"
-        />
+        <Shot src={img.src} alt={img.alt} sizes={SHEET_SIZES} className="h-auto w-full" />
       </div>
       <figcaption className="t-small mt-2">{img.alt}</figcaption>
     </figure>
@@ -731,6 +763,25 @@ function ProjectSheet({
 export default function Projects() {
   const [open, setOpen] = useState<number | null>(null)
 
+  // Fetch every screenshot before anyone asks, as soon as the opening scene has all its
+  // frames or has left the screen (HeroFrames.tsx)
+  useEffect(() => {
+    if (sparing()) return
+    let gone = false
+    const start = () => void fetchGallery(() => gone)
+    window.addEventListener('site:hero-idle', start, { once: true })
+    return () => {
+      gone = true
+      window.removeEventListener('site:hero-idle', start)
+    }
+  }, [])
+
+  // With a window open, Previous and Next are ready as well
+  useEffect(() => {
+    if (open === null) return
+    for (const by of [0, 1, -1]) fetchProject(ordered[(open + by + ordered.length) % ordered.length])
+  }, [open])
+
   useEffect(() => {
     const onOpen = (e: Event) => {
       const i = ORDER.indexOf((e as CustomEvent<ProjectId>).detail)
@@ -755,7 +806,7 @@ export default function Projects() {
             className={i === 0 ? 'max-[539px]:col-span-2' : ''}
           >
             <Reveal delay={(i % 3) * 90}>
-              <ProjectTile project={project} wide={i === 0} onOpen={() => setOpen(i)} />
+              <ProjectTile project={project} onOpen={() => setOpen(i)} />
             </Reveal>
           </li>
         ))}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type MutableRefObject } from 'react'
 import { useTheme } from '@/contexts/ThemeContext'
+import { HAT, meeting } from '@/lib/avatar'
 
 /**
  * The land behind the Experience story: rendered pictures of real plants, hills and
@@ -9,7 +10,8 @@ import { useTheme } from '@/contexts/ThemeContext'
  * young at the title (progress 0) and in full bloom at the last chapter (progress 5).
  * The sun climbs with every chapter, and the hat from the hero photo tumbles across on
  * the wind and lands on the avatar beside the email button. A swipe or scroll raises a gust
- * that crosses the field from the right, and a hand in the grass brushes it aside.
+ * that crosses the field from the right, and a hand in the grass brushes it aside. The tree
+ * stands still, as trees do: only its leaves rustle, and a few come down when it is touched.
  */
 
 const DAY = {
@@ -22,6 +24,9 @@ const DAY = {
   shade: 'rgba(58, 62, 14, 0.3)',
   /** What moonlight leaves of the colours: far land, near land, and the tree, which stands out. */
   dye: null as null | [string, string, string],
+  /** Leaves on their way down, and the pale side a leaf shows when it turns. */
+  fallen: ['#93a437', '#b4b646', '#ccb044'],
+  pale: 'rgba(214, 220, 84, 0.42)',
   // White-hot in the middle and no hard edge, as a low sun looks through haze
   sun: 'radial-gradient(closest-side, #fff 0, #fffdf0 7.5%, #fff2bd 9.5%, rgba(255, 226, 130, 0.62) 13%, rgba(255, 219, 115, 0.34) 22%, rgba(255, 222, 130, 0.17) 40%, rgba(255, 229, 155, 0.06) 68%, rgba(255, 232, 160, 0) 100%)',
 }
@@ -32,6 +37,8 @@ const NIGHT: typeof DAY = {
   glow: 'rgba(150, 178, 220, 0.2)',
   shade: 'rgba(6, 12, 24, 0.4)',
   dye: ['#27405f', '#46708c', '#8fb9cc'],
+  fallen: ['#4c6d5c', '#5d7c68', '#6b7c62'],
+  pale: 'rgba(168, 208, 190, 0.3)',
   sun: 'url(/meadow/moon.webp) center / 13% no-repeat, radial-gradient(closest-side, rgba(255, 244, 214, 0.34) 0, rgba(255, 244, 214, 0.3) 12.5%, rgba(226, 228, 226, 0.13) 22%, rgba(200, 212, 235, 0.05) 48%, rgba(200, 212, 235, 0) 100%)',
 }
 
@@ -86,9 +93,14 @@ const LEAN = 0.1
 /** How far a hand can bend a plant, and where a daisy's stem ends and its head begins. */
 const BEND = 0.52
 const NECK = 0.72
-/** The tree is moved in pieces, so its branches stir while the trunk stands. */
-const ACROSS = 6
-const UP = 8
+/** The leaves are cut out of the tree in small sprays: how wide each is and how far apart they
+    are (share of the picture's width). Then they can stir while the wood stands still. */
+const SPRAY = 0.062
+const APART = 0.033
+/** The wind is felt at this many places across the tree. */
+const BREEZES = 12
+/** Most leaves in the air at once. */
+const FALLING = 24
 
 /** The hat: pictures in one full turn (sheets of 6 by 6), their size, and how much of the
     picture's width it fills. */
@@ -130,7 +142,7 @@ const STRIP_END = [0.24, -0.5, -5, 1.2]
 const PINNED_SUN = [[0.7, 0.9], [0.71, 0.7], [0.74, 0.58], [0.76, 0.46], [0.76, 0.34], [0.73, 0.24]]
 /** Upright phones: it rises under the words, then stands above them. It only passes behind
     them while one slide hands over to the next. */
-const TALL_SUN = [[0.76, 0.9], [0.8, 0.735], [0.86, 0.215], [0.86, 0.2], [0.86, 0.185], [0.84, 0.17]]
+const TALL_SUN = [[0.76, 0.9], [0.8, 0.735], [0.86, 0.215], [0.86, 0.2], [0.86, 0.185], [0.86, 0.135]]
 /** Upright tablets: lower on the way, under the words instead of behind them. */
 const UPRIGHT_SUN = [[0.75, 0.95], [0.76, 0.74], [0.8, 0.66], [0.82, 0.59], [0.82, 0.52], [0.79, 0.25]]
 const STRIP_SUN = [[0.8, 0.9], [0.8, 0.6], [0.8, 0.5], [0.8, 0.42], [0.8, 0.34], [0.8, 0.28]]
@@ -153,6 +165,81 @@ function sway(s: Stem, to: number, swing: number, rest: number, dt: number) {
   s.speed += ((to - s.lean) * swing * swing - s.speed * 2 * rest * swing) * dt
   s.lean += s.speed * dt
   s.tip += (s.lean - s.tip) * Math.min(1, swing * 1.3 * dt)
+}
+
+/** A spray of leaves: its place in the tree picture, and how much it is being shaken. */
+interface Spray { x: number; y: number; phase: number; pace: number; own: number; stir: number }
+interface Foliage { sprays: Spray[]; size: number; wide: number; leaves: HTMLCanvasElement; pale: HTMLCanvasElement; since: number }
+/** A leaf on its way down, measured from the foot of the tree. */
+interface Leaf { x: number; y: number; size: number; turn: number; pace: number; tilt: number; colour: string; age: number; rest: number; down: number }
+
+/** Finds the leaves in a picture of the tree (they are green, the wood is brown) and lays each
+    spray out on a sheet of its own, soft at the rim. `shown` is the same picture as it is
+    seen, in daylight or moonlight. */
+function foliage(raw: CanvasImageSource, shown: CanvasImageSource, w: number, h: number, pale: string): Foliage | null {
+  const sheet = (width: number, height: number, read = false) => {
+    const c = document.createElement('canvas')
+    c.width = width
+    c.height = height
+    return c.getContext('2d', { willReadFrequently: read })
+  }
+  const only = sheet(w, h, true)
+  if (!only) return null
+  only.drawImage(raw, 0, 0, w, h)
+  const pixels = only.getImageData(0, 0, w, h)
+  const d = pixels.data
+  const step = w * APART
+  const cols = Math.ceil(w / step)
+  const cover = new Float32Array(cols * Math.ceil(h / step))
+  for (let y = 0, i = 0; y < h; y++) {
+    const line = Math.floor(y / step) * cols
+    for (let x = 0; x < w; x++, i += 4) {
+      if (!d[i + 3]) continue
+      d[i + 3] *= clamp((1.12 * d[i + 1] - d[i]) / (0.08 * d[i + 1] + 1))
+      cover[line + Math.floor(x / step)] += d[i + 3]
+    }
+  }
+  only.putImageData(pixels, 0, 0)
+  if (shown !== raw) {
+    only.globalCompositeOperation = 'source-in'
+    only.drawImage(shown, 0, 0, w, h)
+  }
+
+  const rnd = seeded(31)
+  const sprays: Spray[] = []
+  cover.forEach((sum, n) => {
+    if (sum < 0.14 * 255 * step * step) return
+    sprays.push({
+      x: ((n % cols) + 0.5 + (rnd() - 0.5) * 0.6) * step,
+      y: (Math.floor(n / cols) + 0.5 + (rnd() - 0.5) * 0.6) * step,
+      phase: rnd() * 6.3,
+      pace: 3.4 + 2.6 * rnd(),
+      own: rnd(),
+      stir: 0,
+    })
+  })
+  const size = Math.round(w * SPRAY)
+  const wide = Math.ceil(Math.sqrt(sprays.length))
+  const leaves = sheet(wide * size, wide * size)
+  const light = sheet(wide * size, wide * size)
+  const disc = sheet(size, size)
+  if (!sprays.length || !leaves || !light || !disc) return null
+  sprays.forEach((s, i) => {
+    leaves.drawImage(only.canvas, s.x - size / 2, s.y - size / 2, size, size, (i % wide) * size, Math.floor(i / wide) * size, size, size)
+  })
+  const rim = disc.createRadialGradient(size / 2, size / 2, size * 0.24, size / 2, size / 2, size * 0.5)
+  rim.addColorStop(0, '#000')
+  rim.addColorStop(1, 'rgba(0, 0, 0, 0)')
+  disc.fillStyle = rim
+  disc.fillRect(0, 0, size, size)
+  leaves.globalCompositeOperation = 'destination-in'
+  leaves.fillStyle = leaves.createPattern(disc.canvas, 'repeat') ?? '#000'
+  leaves.fillRect(0, 0, wide * size, wide * size)
+  light.drawImage(leaves.canvas, 0, 0)
+  light.globalCompositeOperation = 'source-atop'
+  light.fillStyle = pale
+  light.fillRect(0, 0, wide * size, wide * size)
+  return { sprays, size, wide, leaves: leaves.canvas, pale: light.canvas, since: 0 }
 }
 
 /** Plants for a stage W wide and U high; `big` makes them larger on upright phones. */
@@ -258,7 +345,7 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
     const C = theme === 'dark' ? NIGHT : DAY
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    let W = 0, H = 0, U = 0, dpr = 1, room = 0
+    let W = 0, H = 0, U = 0, dpr = 1
     /** The hat's size when it passes closest: nearly as wide as a phone. */
     let closest = 1
     /** Upright phone or tablet, with the story pinned. */
@@ -271,11 +358,18 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
     /** Finds the head the hat lands on; null where the hat just rests. */
     let aim: (() => void) | null = null
     let aimed = 0
-    /** The lowest edge of the last slide, which the tree must not reach on a phone. */
-    let floor = 0
+    /** How wide that head is drawn, disc and hat brim. */
+    let wide = 1
+    /** How tall the tree gets, and how old it is at chapter four, where it has to stay under
+        the numbers. From there to the last slide it grows on. */
+    let most = 0
+    let teen = 0.8
+    /** Wide screens: free space to the right of the tree. The section rail is there on large ones. */
+    let beside = 0
     /** A finger or cursor in the grass. `pull` is how far it has dragged the blades along
-        (they slip away from it little by little), `hold` how firmly it touches them. */
-    const hand = { x: -999, y: -999, pull: 0, drift: 0, hold: 0, down: false, near: false, from: [0, 0], hover: false, seen: 0 }
+        (they slip away from it little by little), `hold` how firmly it touches them, `shake` how
+        much it stirs the leaves of the tree. */
+    const hand = { x: -999, y: -999, pull: 0, drift: 0, hold: 0, shake: 0, down: false, near: false, from: [0, 0], hover: false, seen: 0 }
     /** Where the tree stands, for a hand that reaches for it. */
     const crown = { x: 0, y: 0, w: 0, h: 0 }
     /** The gust a swipe makes. `past` keeps its strength over the last seconds, 60 to each,
@@ -283,12 +377,20 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
     const gust = { p: progress.current, at: 0, power: 0, past: new Float32Array(256), slot: 0 }
     /** The blades that are followed, row by row. */
     let blades: Stem[][] = []
-    const trunk = stem()
-    /** Branches under a hand, and where it touched them. */
-    const bough = { ...stem(), x: -999, y: -999 }
+    /** The leaves of the tree at one age, ready to stir, and the ones that came off. */
+    const tuft: { age: number; since: number; of: Foliage | null } = { age: -1, since: 0, of: null }
+    /** Those of the full-grown tree, cut out ahead of time. */
+    let whole: Foliage | null = null
+    const cutWhole = () => {
+      if (!whole && raw.tree && art.tree) whole = foliage(raw.tree, art.tree, raw.tree.width, raw.tree.height, C.pale)
+      return whole
+    }
+    const breezes = new Float32Array(BREEZES)
+    let falling: Leaf[] = []
+    /** Leaves a hand can still shake off: a handful at once, then a few a second. */
+    let loose = 4
     /** Corners of the piece being drawn: lower left, lower right, upper left, upper right. */
     const corner = [0, 0, 0, 0, 0, 0, 0, 0]
-    const mesh = new Float64Array((ACROSS + 1) * (UP + 1) * 2)
 
     // ── Pictures ──
     const art: Partial<Record<'far' | 'near' | 'grass' | 'flowers' | 'tree', Picture>> = {}
@@ -299,6 +401,8 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
     ;[young.width, young.height] = GROWN
     const youngCtx = young.getContext('2d')
     let painting = -1
+    /** The tree and its ages by daylight, where green and brown can be told apart. */
+    const raw: { tree?: ImageBitmap; ages?: ImageBitmap } = {}
     let rest: ImageBitmap | null = null
     /** The hat picture on show, so it is only redrawn when it changes. */
     let posed = -1
@@ -309,6 +413,7 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       const get = async (key: keyof typeof art, file: string) => {
         const img = await picture(album, file)
         if (gone) return
+        if (key === 'tree') raw.tree = img
         art[key] = C.dye ? dyed(img, C.dye[key === 'far' ? 0 : key === 'tree' ? 2 : 1]) : img
       }
       await Promise.all([
@@ -327,7 +432,11 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       redraw()
       if (still || saving) return
       picture(album, 'tree-grow').then(
-        (img) => { if (!gone) ages = C.dye ? dyed(img, C.dye[2]) : img },
+        (img) => {
+          if (gone) return
+          raw.ages = img
+          ages = C.dye ? dyed(img, C.dye[2]) : img
+        },
         () => { ages = 'none' }
       )
       sheets.push(...(await Promise.all([picture(album, 'hat-1'), picture(album, 'hat-2')])))
@@ -337,9 +446,9 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       if (!box || !canvas || !hat || !sun || !button) return
       W = canvas.clientWidth
       H = canvas.clientHeight
-      U = H / 0.55 // the whole stage where the story is pinned
       const pinned = getComputedStyle(box).position === 'absolute'
       const stage = box.clientHeight
+      U = pinned ? stage : H / 0.55
       tall = pinned && W < 1024 && W < stage
       big = tall ? (W < 600 ? 1.32 : 1.1) : 1
       dpr = Math.min(tall ? 2 : 1.5, window.devicePixelRatio || 1)
@@ -356,8 +465,9 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       }
       const head = box.parentElement?.querySelector<HTMLElement>('[data-land]')
       const words = box.parentElement?.querySelector<HTMLElement>('.chapter')
+      const numbers = box.parentElement?.querySelector<HTMLElement>('.chapter:nth-last-child(2) dl')
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      room = (W - Math.min(W, rem * 75)) / 2 + rem * 2
+      beside = rem * (W < 1280 ? 1 : 5.5)
 
       // The hat, as wide as it is seen
       const bar = rem * 5.25
@@ -380,15 +490,27 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       // The disc is an eighth of its glow; a little more than that is easy to hit
       button.style.width = button.style.height = `${Math.max(48, glow * 0.15)}px`
 
-      aim = pinned && head ? () => {
-        // Layout position, so the moving parts do not disturb it
+      /** Layout position on the stage, so the moving parts do not disturb it. */
+      const place = (of: HTMLElement) => {
         let x = 0, y = 0
-        for (let el: HTMLElement | null = head; el && el !== box.parentElement; el = el.offsetParent as HTMLElement | null) {
+        for (let el: HTMLElement | null = of; el && el !== box.parentElement; el = el.offsetParent as HTMLElement | null) {
           x += el.offsetLeft
           y += el.offsetTop
         }
-        floor = y + head.offsetHeight
-        stops[5] = [(x + head.offsetWidth * 0.5) / W, (y + head.offsetWidth * 0.235) / box.clientHeight, -4, (head.offsetWidth * 1.04) / size]
+        return [x, y]
+      }
+      most = 0.42 * U
+      aim = pinned && head ? () => {
+        const [x, y] = place(head)
+        if (tall) most = Math.min(0.44 * U, 0.8 * W, stage - 0.112 * U - y - 0.85 * head.offsetHeight)
+        else {
+          most = Math.min(0.5 * U, 0.38 * W)
+          const under = numbers ? stage - 0.145 * U - place(numbers)[1] - numbers.offsetHeight : most
+          const n = TALL.findIndex((height) => height * most > under)
+          teen = Math.min(0.85, Math.max(0, (n < 0 ? TALL.length : n) - 1) / (TALL.length - 1))
+        }
+        wide = head.offsetWidth
+        stops[5] = [(x + (wide * HAT.x) / 100) / W, (y + (wide * HAT.y) / 100) / box.clientHeight, HAT.tilt, (wide * (HAT.width / 100) * FILL) / size]
       } : null
       aim?.()
     }
@@ -476,25 +598,45 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
 
     /** The tree at any age: the two nearest pictures, each sized to the height in between, one
         melting into the other. Twigs and leaves come and go as they do in a time-lapse. */
-    const treeAt = (age: number, img: Picture) => {
+    const paintTree = (g: CanvasRenderingContext2D, age: number, img: Picture) => {
       const f = age * (TALL.length - 1)
-      if (!youngCtx || Math.abs(f - painting) < 0.01) return
-      painting = f
       const i = Math.min(TALL.length - 2, Math.floor(f))
       const k = smooth(f - i)
       const height = mix(TALL[i], TALL[i + 1], f - i)
       const [w, h] = GROWN
-      youngCtx.globalCompositeOperation = 'source-over'
-      youngCtx.clearRect(0, 0, w, h)
+      g.globalCompositeOperation = 'source-over'
+      g.clearRect(0, 0, w, h)
       for (const [n, part] of [[i, 1 - k], [i + 1, k]]) {
         const row = Math.floor(n / ROW)
         const [tw, th] = ROOMS[row]
         const top = ROOMS.slice(0, row).reduce((sum, room) => sum + room[1], 0)
         const s = height / TALL[n]
-        youngCtx.globalAlpha = part
-        youngCtx.drawImage(img, (n % ROW) * tw, top, tw, th, ROOT * (w - tw * s), h - th * s, tw * s, th * s)
-        youngCtx.globalCompositeOperation = 'lighter' // the two parts add up to one solid tree
+        g.globalAlpha = part
+        g.drawImage(img, (n % ROW) * tw, top, tw, th, ROOT * (w - tw * s), h - th * s, tw * s, th * s)
+        g.globalCompositeOperation = 'lighter' // the two parts add up to one solid tree
       }
+      g.globalAlpha = 1
+    }
+
+    /** The leaves of the tree as it is now. They are cut out once it has stopped growing. */
+    const leavesAt = (age: number, time: number) => {
+      if (tuft.age !== age) {
+        tuft.age = age
+        tuft.since = time
+        tuft.of = null
+      } else if (!tuft.of && tuft.since >= 0 && time - tuft.since > 200) {
+        tuft.since = -1 // one try
+        if (age === 1) tuft.of = cutWhole()
+        else if (raw.ages) {
+          const plain = document.createElement('canvas')
+          ;[plain.width, plain.height] = GROWN
+          const g = C.dye ? plain.getContext('2d') : null
+          if (g) paintTree(g, age, raw.ages)
+          tuft.of = foliage(g ? plain : young, young, ...GROWN, C.pale)
+        }
+        if (tuft.of) tuft.of.since = time
+      }
+      return tuft.of
     }
 
     /** A strip of land as wide as the screen needs, mirrored where it repeats. */
@@ -531,7 +673,7 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
 
       // The story says how old the tree is. It grows there in its own time, a few seconds from
       // seed to crown however fast the page is scrolled, and goes back quicker.
-      const old = smooth(tall ? (p - 4.1) / 0.8 : (p - 1.7) / 2.3)
+      const old = tall ? smooth((p - 4.1) / 0.8) : p < 4 ? teen * smooth((p - 1.7) / 2.3) : mix(teen, 1, smooth(p - 4))
       // Time 0 is a picture drawn ahead or without motion: there it is simply that old
       const living = time > 0 && !still && ages !== 'none'
       if (living && ages !== 'coming') {
@@ -547,7 +689,7 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       const fresh = still || !time || !gust.at || gap > 1 || gap <= 0
       const dt = fresh ? 0 : Math.min(0.05, gap)
       if (fresh) {
-        gust.power = hand.hold = hand.pull = 0
+        gust.power = hand.hold = hand.pull = hand.shake = 0
         gust.past.fill(0)
       } else {
         const push = Math.min(1, (Math.abs(p - gust.p) / gap) * 0.5)
@@ -611,6 +753,7 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       const firm = hand.down ? 1 : hand.hover && time - hand.seen < 140 ? 0.55 : 0
       hand.hold += (firm - hand.hold) * (1 - Math.exp(-dt * 16))
       hand.pull *= Math.exp(-dt * (firm ? 1.6 : 7))
+      hand.shake *= Math.exp(-dt * 4.5)
       const rect = hand.hold > 0.01 ? canvas.getBoundingClientRect() : null
       const [hx, hy] = rect ? [hand.x - rect.left, hand.y - rect.top] : [0, 0]
       const reach = 0.1 * U * big
@@ -646,23 +789,23 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
         return [mix(a.lean, b.lean, m) * give + own, mix(a.tip, b.tip, m) * give + own] as const
       }
 
-      // The tree: a sapling at chapter three, full size at the end. On a phone the words
-      // need that room, so it grows on the last slide only, up to just under them.
+      // The tree: a sapling at chapter three, half the screen tall at the end. On a phone the
+      // words need that room, so it grows on the last slide only, up to just under them.
       const drawTree = () => {
         const age = living ? grownRef.current : old
         crown.w = 0 // no tree, nothing to reach for
-        if (age < 0.001 || ages === 'coming') return
+        if (age < 0.001 || ages === 'coming') {
+          falling = []
+          return
+        }
         const y = H - (tall ? 0.1 * U : rise - 0.06 * U)
-        const most = tall
-          ? Math.min(0.34 * U, y + box.clientHeight - H - floor - 0.012 * U)
-          : Math.max(0.26 * U, Math.min(0.42 * U, room * 1.5))
         // Without the pictures of its ages it only gets bigger
         const real = typeof ages !== 'string'
         if (most <= 0) return
         const h = most * (real ? 1 : mix(0.18, 1, age))
         const w = (h * tree.width) / tree.height
         const size = real ? mix(TALL[0], 1, age) : 1
-        const x = W - (tall ? 0.3 * W : Math.max(0.5 * w, Math.min(room * 0.6, 0.17 * W))) + (tall ? 0 : (3.5 - p) * 0.03 * W)
+        const x = tall ? W - Math.max(0.3 * W, 0.46 * w) : W - beside - w / 2 + (5 - p) * 0.03 * W
         // Its shadow, darkest at the trunk and gone at the rim
         ctx.setTransform(0.46 * w * size * dpr, 0, 0, 0.04 * h * size * dpr, (x + (0.02 - 0.1 * size) * w) * dpr, y * dpr)
         const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
@@ -672,53 +815,105 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
         ctx.fillStyle = shade
         ctx.fillRect(-1, -1, 2, 2)
         ctx.globalAlpha = smooth(age / (real ? 0.03 : 0.12))
-        // A young stem gives way to the wind; an old trunk hardly does, and takes its time
-        const air = wind(x, 1)
-        sway(trunk, 0.025 * bough.lean - LEAN * air * mix(0.5, 0.11, age), mix(4.6, 1.9, age), 0.17, dt)
-        Object.assign(crown, { x, y, w: w * size, h: h * size })
-        // A branch under the finger goes along with it, and swings when it is let go
-        const inTree = rect && inCrown(hx, hy)
-        if (inTree) {
-          const near = Math.abs(bough.lean) < 0.05 ? 1 : 1 - Math.exp(-dt * 12)
-          bough.x = mix(bough.x, hx, near)
-          bough.y = mix(bough.y, hy, near)
-        }
-        sway(bough, inTree ? hand.hold * drag : 0, inTree ? 10 : 6, inTree ? 0.6 : 0.13, dt)
+        const tip = h * size
+        Object.assign(crown, { x, y, w: w * size, h: tip })
         let shown = tree
         if (typeof ages !== 'string' && age < 1) {
-          treeAt(age, ages)
+          const f = age * (TALL.length - 1)
+          if (youngCtx && Math.abs(f - painting) >= 0.01) {
+            painting = f
+            paintTree(youngCtx, age, ages)
+          }
           shown = young
         }
-        // Where each corner of the pieces has gone: with the trunk, with its own branch, which
-        // stirs more the farther out it is, and with the hand
-        const tip = h * size
-        for (let j = 0, n = 0; j <= UP; j++) {
-          for (let i = 0; i <= ACROSS; i++, n += 2) {
-            const [px, py] = [x + (i / ACROSS - 0.5) * w, y - (j / UP) * h]
-            const up = Math.min(1.1, (y - py) / tip)
-            const out = Math.max(-0.7, Math.min(0.7, (px - x) / (w * size)))
-            const leafy = smooth((up - 0.28) / 0.34) * tip
-            const stir = leafy * (0.3 + air) * (0.35 + 1.3 * Math.abs(out))
-            const held = Math.exp(-((px - bough.x) ** 2 + (py - bough.y) ** 2) / (0.32 * h) ** 2) * bough.lean * leafy
-            mesh[n] = px + mix(trunk.lean, trunk.tip, up) * curve(up) * tip + held * 0.18
-              + stir * (0.0052 * Math.sin(t * 1.9 + out * 4 + up * 3) + 0.003 * Math.sin(t * 3.3 - out * 9 + up * 7))
-            mesh[n + 1] = py + Math.abs(held) * 0.045 + stir * 0.006 * Math.sin(t * 1.55 + out * 7 + up * 2)
-          }
-        }
-        const [sw, sh] = [shown.width / ACROSS, shown.height / UP]
-        for (let j = 0; j < UP; j++) {
-          for (let i = 0; i < ACROSS; i++) {
-            const n = (j * (ACROSS + 1) + i) * 2
-            for (let c = 0; c < 4; c++) {
-              const from = n + (c % 2) * 2 + (c > 1 ? (ACROSS + 1) * 2 : 0)
-              corner[c * 2] = mesh[from] * dpr
-              corner[c * 2 + 1] = mesh[from + 1] * dpr
-            }
-            patch(shown, i * sw, (UP - 1 - j) * sh, sw, sh, (w * dpr) / ACROSS, (h * dpr) / UP, 1, 0.5, 0.5)
-          }
-        }
+        // Trunk and branches stand still
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        const [left, top] = [Math.round((x - w / 2) * dpr), Math.round((y - h) * dpr)]
+        ctx.drawImage(shown, left, top, w * dpr, h * dpr)
+        if (dt) stirLeaves(shown, age, left, top, (w * dpr) / shown.width, tip, x, y)
         ctx.globalAlpha = 1
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+
+      /** Every spray flutters by itself, a little in the breeze, more in a gust, and most where
+          a hand brushes through. Turning leaves flash their pale side. */
+      const stirLeaves = (shown: Picture, age: number, left: number, top: number, k: number, tip: number, x: number, y: number) => {
+        const f = leavesAt(shown === tree ? 1 : age, time)
+        const inTree = rect && inCrown(hx, hy)
+        const shake = inTree ? hand.shake * hand.hold : 0
+        const [mx, my] = [hx * dpr, hy * dpr]
+        const wideOf = 2 * (0.15 * tip * dpr) ** 2
+        if (f && shown.width) {
+          const begin = smooth((time - f.since) / 700)
+          const { size, wide } = f
+          for (let i = 0; i < BREEZES; i++) breezes[i] = wind((left + ((i + 0.5) / BREEZES) * shown.width * k) / dpr, 1)
+          f.sprays.forEach((s, i) => {
+            const [px, py] = [left + s.x * k, top + s.y * k]
+            const near = shake > 0.01 ? shake * Math.exp(-((px - mx) ** 2 + (py - my) ** 2) / wideOf) : 0
+            s.stir += (near - s.stir) * (1 - Math.exp(-dt * (near > s.stir ? 20 : 1.7)))
+            const breeze = breezes[Math.min(BREEZES - 1, Math.floor((s.x / shown.width) * BREEZES))] * (0.75 + 0.5 * s.own)
+            s.phase += dt * s.pace * (0.7 + 0.8 * Math.min(1.6, breeze) + 1.9 * s.stir)
+            const far = begin * tip * dpr * (0.0045 * breeze + 0.019 * s.stir)
+            const [a, b] = [Math.sin(s.phase), Math.sin(s.phase * 1.7 + s.own * 9)]
+            const turn = (0.05 * breeze + 0.2 * s.stir) * begin * (0.7 * a + 0.5 * b)
+            const [cos, sin] = [Math.cos(turn) * k, Math.sin(turn) * k]
+            ctx.setTransform(cos, sin, -sin, cos, px + far * (0.75 * a + 0.4 * b), py + far * (0.5 * b - 0.25 * a))
+            const [cx, cy] = [(i % wide) * size, Math.floor(i / wide) * size]
+            ctx.drawImage(f.leaves, cx, cy, size, size, -size / 2, -size / 2, size, size)
+            const flash = begin * Math.min(0.85, 0.3 * breeze + 0.8 * s.stir) * (0.6 * b - 0.4 * a)
+            if (flash > 0.1) {
+              ctx.globalAlpha = flash
+              ctx.drawImage(f.pale, cx, cy, size, size, -size / 2, -size / 2, size, size)
+              ctx.globalAlpha = 1
+            }
+          })
+          // Now and then a leaf lets go: rarely in a breeze, a few when the tree is touched
+          loose = Math.min(4, loose + 2.5 * dt)
+          const shaken = shake > 0.12 && loose >= 1 && Math.random() < 16 * shake * dt
+          if (falling.length < FALLING && (shaken || Math.random() < (0.07 + 1.4 * gust.power) * dt)) {
+            if (shaken) loose--
+            let from = f.sprays[0]
+            for (let tries = 0; tries < 12; tries++) {
+              const s = f.sprays[Math.floor(Math.random() * f.sprays.length)]
+              if (!tries || s.stir > from.stir) from = s
+            }
+            falling.push({
+              x: (left + from.x * k) / dpr - x,
+              y: (top + from.y * k) / dpr - y,
+              size: Math.max(2.8, tip * 0.014) * (0.9 + 0.5 * Math.random()),
+              turn: Math.random() * 6.3,
+              pace: 2.3 + 1.3 * Math.random(),
+              tilt: Math.random() * 6.3,
+              colour: C.fallen[Math.floor(Math.random() * C.fallen.length)],
+              age: 0,
+              rest: Math.random() * 0.05 * tip,
+              down: 0,
+            })
+          }
+        }
+
+        // A leaf does not drop like a stone: it slides from side to side and turns over
+        falling = falling.filter((l) => l.down < 1)
+        for (const l of falling) {
+          l.age += dt
+          if (l.y < l.rest) {
+            l.turn += l.pace * dt
+            const go = Math.min(1, l.age / 0.6) * tip * dt
+            l.y += go * (0.14 + 0.055 * Math.cos(2 * l.turn))
+            l.x += go * (0.12 * Math.cos(l.turn) - 0.045 * wind(x + l.x, 1))
+          } else l.down += dt / 1.4
+          const roll = l.tilt + 0.8 * Math.sin(l.turn + 0.7)
+          const thin = (0.3 + 0.7 * Math.abs(Math.cos(l.turn * 0.8 + l.tilt))) * l.size * dpr
+          const long = l.size * dpr
+          ctx.setTransform(Math.cos(roll) * long, Math.sin(roll) * long, -Math.sin(roll) * thin, Math.cos(roll) * thin, (x + l.x) * dpr, (y + l.y) * dpr)
+          ctx.globalAlpha = Math.min(1, l.age / 0.25) * (1 - l.down)
+          ctx.fillStyle = l.colour
+          ctx.beginPath()
+          ctx.moveTo(-1, 0)
+          ctx.quadraticCurveTo(-0.1, -0.85, 1, 0)
+          ctx.quadraticCurveTo(-0.1, 0.85, -1, 0)
+          ctx.fill()
+        }
       }
 
       if (!tall) drawTree()
@@ -819,11 +1014,23 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       // On a phone it swoops down through the middle of the screen, where the words have
       // just faded, and close to the reader; on a wide screen there is room beside them.
       const swoop = tall && i < 4 ? arc ** 5 : 0
-      const x = mix(mix(a[0], b[0], e), 0.49, swoop * 0.8) * W + drift * 0.012 * Math.min(W, U) * loose
-      const y = (mix(a[1], b[1], e) + (tall ? swoop * (i ? 0.25 : 0.13) : -arc * 0.07)) * box.clientHeight + (Math.sin(t * 1.3) + 0.4 * Math.sin(t * 2.1 + 2)) * 0.008 * U * loose
-      const tilt = mix(a[2], b[2], e) + arc * (i % 2 ? -14 : 14) + (Math.sin(t * 0.9) * 3 + Math.sin(t * 1.7 + 1) * 1.4) * loose
+      let x = mix(mix(a[0], b[0], e), 0.49, swoop * 0.8) * W + drift * 0.012 * Math.min(W, U) * loose
+      let y = (mix(a[1], b[1], e) + (tall ? swoop * (i ? 0.25 : 0.13) : -arc * 0.07)) * box.clientHeight + (Math.sin(t * 1.3) + 0.4 * Math.sin(t * 2.1 + 2)) * 0.008 * U * loose
+      let tilt = mix(a[2], b[2], e) + arc * (i % 2 ? -14 : 14) + (Math.sin(t * 0.9) * 3 + Math.sin(t * 1.7 + 1) * 1.4) * loose
       const near = 1 + (tall && i < 4 ? 0 : arc * arc * (i < 4 ? 0.42 : 0.3) * loose)
       const scale = mix(mix(a[3], b[3], e) * near, closest, swoop)
+      if (p === progress.current) {
+        // The avatar sees it coming, and once it sits there it goes along with the head
+        meeting.progress = aim ? p : 5
+        if (aim && p > 4) {
+          meeting.hat = [(x - stops[5][0] * W) / wide, (y - stops[5][1] * box.clientHeight) / wide]
+          meeting.watch?.()
+          const on = smooth((p - 4.7) / 0.3)
+          x += meeting.head.x * wide * on
+          y += meeting.head.y * wide * on
+          tilt += meeting.head.tilt * on
+        }
+      }
       hat.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -55%) rotate(${tilt}deg) scale(${scale})`
       hat.style.opacity = !rest ? '0' : String(stops[5] === STRIP_END ? 1 - smooth((p - 4.3) / 0.6) : 1)
     }
@@ -852,7 +1059,8 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
     const ahead = [0, 2.6, 3.6, 5]
     let warm = 0
     const prepare = () => {
-      if (!ahead.length || (seen && !covered())) return
+      if (seen && !covered()) return
+      if (!ahead.length) return void cutWhole()
       const p = ahead.shift()
       drawLand(0, p)
       drawSky(0, p)
@@ -901,6 +1109,7 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
       hand.x = x
       hand.y = y
       hand.pull = hand.drift = 0
+      if (inCrown(px, py)) hand.shake = 0.8
       hold(hand.down)
     }
     /** While plants are held, no text gets selected and no slide is turned (Experience.tsx). */
@@ -915,6 +1124,7 @@ export default function Meadow({ progress }: { progress: MutableRefObject<number
         hand.down = true
         hold(true)
       }
+      hand.shake = Math.min(1, hand.shake + Math.hypot(x - hand.x, y - hand.y) / 80)
       // Grass follows the finger, up to a point. A stroke up or down lays it to the side the
       // finger drifts to, or with the breeze if it goes dead straight.
       if (hand.down || now - hand.seen < 140) {

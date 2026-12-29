@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "qa": "node scripts/qa-screenshots.js",
+    "shots": "node scripts/build-shots.js",
     "resume:pdf": "node scripts/build-resume-pdf.js"
   },
   "dependencies": {

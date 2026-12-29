@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { FiArrowDown, FiMail } from 'react-icons/fi'
-import { person } from '@/lib/site'
+import { FiArrowDown } from 'react-icons/fi'
 import { glideTime } from '@/lib/glide'
 import AnimatedHeading from './AnimatedHeading'
-import Avatar from './Avatar'
 import Meadow from './Meadow'
+import SayHi from './SayHi'
 
 interface Chapter {
   /** The story, told big. */
@@ -389,8 +388,8 @@ export default function Experience() {
         return
       }
       if (e.type === 'touchcancel') return
-      // A sideways swipe turns the page too, unless it went through the grass
-      if (stage.querySelector('.meadow[data-held]')) return
+      // A sideways swipe turns the page too, unless it went through the grass or over the avatar
+      if (stage.querySelector('.meadow[data-held]') || (e.target as Element).closest?.('.say-hi-me')) return
       const [dx, dy] = [clientX - finger[0], clientY - finger[1]]
       if (Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(dy) && inStory()) step(dx < 0)
     }
@@ -595,23 +594,7 @@ export default function Experience() {
                   Open to full-time <span className="whitespace-nowrap">full-stack</span> or data analyst roles,
                   onsite, hybrid, or remote.
                 </p>
-                {/* The hat that crossed the whole story lands on this head */}
-                <a
-                  href={`mailto:${person.email}`}
-                  className="say-hi"
-                  onFocus={(e) => e.currentTarget.matches(':focus-visible') && showEnd()}
-                >
-                  <span className="say-hi-me" data-land>
-                    <Avatar wave className="h-full w-full" />
-                  </span>
-                  <span className="flex flex-col items-start gap-2.5">
-                    <span aria-hidden className="say-hi-line">Hi, I&rsquo;m Sheena!</span>
-                    <span className="btn btn-primary">
-                      <FiMail aria-hidden className="text-lg" />
-                      Email me
-                    </span>
-                  </span>
-                </a>
+                <SayHi onFocus={showEnd} />
               </div>
             </li>
           </ol>

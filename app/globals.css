@@ -74,8 +74,6 @@ html {
   --gold-in: inset 3px 3px 5px rgba(190, 125, 0, 0.45), inset -1px -1px 0 #ffe27c;
   --groove: #fbf5e4;
   --soil: #cbc97f;
-  --skeleton: #fbf6e8;
-  --skeleton-hi: #ffffff;
 }
 
 .dark {
@@ -91,8 +89,6 @@ html {
   --gold-near: inset -1px -2px 0 #d99a08, inset 1px 1px 0 #ffe27c, 2px 3px 7px -1px rgba(0, 0, 0, 0.6);
   --groove: #131c2c;
   --soil: #23404f;
-  --skeleton: #1c2840;
-  --skeleton-hi: #2a3853;
   --bg: #111826;
   --bg-solid: #16233a;
   --ink: #f1f4f8;
@@ -750,19 +746,6 @@ figcaption {
     }
   }
 
-  /* ── Slow images: a quiet placeholder, then a mask reveal ── */
-  .skeleton {
-    @apply absolute inset-0;
-    background: linear-gradient(100deg, var(--skeleton) 35%, var(--skeleton-hi) 50%, var(--skeleton) 65%) 0 0 / 300% 100%;
-    animation: skeleton 1.6s linear infinite;
-  }
-  .js .smart-image.is-wait {
-    opacity: 0;
-  }
-  .smart-image.is-slow {
-    animation: uncover 0.8s var(--ease-out);
-  }
-
   /* ── Experience: a story read left to right, one chapter on screen at a
         time. No boxes, lines or dots; the words carry it. ── */
   .journey-stage {
@@ -1047,6 +1030,12 @@ figcaption {
       height: 55%;
     }
   }
+  /* Wide screens: room for the crown of the tree */
+  @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+    .js .meadow-land {
+      height: 65%;
+    }
+  }
 
   /* Upright phones and tablets: hat and sun in the sky above, words in the middle, grass
      and the pill below, all on one screen */
@@ -1059,6 +1048,10 @@ figcaption {
     .js .chapter {
       gap: 1.25rem;
       padding-top: max(8.75rem, 46svh - 8.3rem);
+    }
+    /* Higher on the last slide: no hat in the sky there, and the tree needs the room */
+    .js .chapter:last-child {
+      padding-top: max(8.75rem, 40svh - 10.5rem);
     }
     .js .journey-word {
       font-size: 13cqw;
@@ -1147,40 +1140,80 @@ figcaption {
     }
   }
 
-  /* ── The avatar at the end of the story; its speech bubble is the button ── */
+  /* ── The avatar at the end of the story: a tap and it answers ── */
   .say-hi {
     @apply mt-10 inline-flex items-center gap-3 whitespace-nowrap rounded-[1.75rem] min-[360px]:gap-4 short:mt-6 lg:mt-14;
   }
   .say-hi-me {
-    @apply relative block h-24 w-24 shrink-0 min-[360px]:h-32 min-[360px]:w-32;
-    filter: drop-shadow(0 8px 12px rgba(60, 45, 10, 0.18));
+    @apply relative block h-24 w-24 shrink-0 cursor-pointer rounded-full min-[360px]:h-40 min-[360px]:w-40 short:!h-32 short:!w-32;
+    /* Strokes to the side are for the avatar, up and down still scrolls */
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.35s var(--ease-out);
+  }
+  .say-hi-me:active {
+    transform: scale(0.97);
+  }
+  .say-hi-me:focus-visible {
+    outline-offset: 0.5rem;
+  }
+  /* The shadow of the disc. Not a filter: that would be worked out again on every move. */
+  .say-hi-me::before,
+  .chat-key::before {
+    content: '';
+    position: absolute;
+    inset: 14% 8% 2%;
+    border-radius: 50%;
+    box-shadow: 0 8px 14px rgba(60, 45, 10, 0.2);
   }
   .say-hi-line {
     @apply rounded-[1.25rem] rounded-bl-md px-4 py-2 font-semibold;
+    text-wrap: nowrap;
     background: var(--neu);
     box-shadow: var(--neu-near);
+  }
+  .say-hi-line > span {
+    display: block;
+    animation: say 0.45s var(--ease-out);
+  }
+  @keyframes say {
+    from {
+      opacity: 0;
+      transform: translateY(0.4rem);
+    }
   }
   .say-hi .btn svg {
     transition: transform 0.4s var(--ease-out);
   }
-  .say-hi:hover .btn svg {
+  .say-hi .btn:hover svg {
     transform: translateY(-2px) rotate(-10deg);
-  }
-  .say-hi:hover .btn {
-    box-shadow: var(--neu-near);
-  }
-  .say-hi:active .btn {
-    box-shadow: var(--gold-in);
-  }
-  .avatar-wave {
-    transform-origin: 78px 91px;
-    animation: wave 3.2s ease-in-out infinite;
   }
   @media (min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference),
     (max-width: 1023px) and (max-aspect-ratio: 999/1000) and (min-height: 540px) and (prefers-reduced-motion: no-preference) {
     .js .say-hi-me {
-      width: min(10rem, 21svh);
-      height: min(10rem, 21svh);
+      width: min(16rem, 30svh);
+      height: min(16rem, 30svh);
+    }
+    /* Phones: as large as the longest answer beside it allows */
+    @media (max-width: 767px) {
+      .js .say-hi {
+        margin-left: -0.5rem;
+        gap: 0.375rem;
+      }
+      .js .say-hi-me {
+        width: min(26svh, 52vw);
+        height: min(26svh, 52vw);
+      }
+      .js .say-hi-line {
+        padding-inline: 0.875rem;
+        font-size: 0.9375rem;
+      }
+    }
+    @media (max-width: 359px) {
+      .js .say-hi-me {
+        width: 8.75rem;
+        height: 8.75rem;
+      }
     }
     /* The travelling hat takes the place of the drawn one */
     .js .say-hi .avatar-hat {
@@ -1212,7 +1245,6 @@ figcaption {
   .chat-key {
     @apply fixed right-3 z-[71] h-14 w-14 rounded-full lg:right-6 lg:h-20 lg:w-20 short:!right-3 short:!h-14 short:!w-14;
     bottom: 0.75rem;
-    filter: drop-shadow(0 6px 10px rgba(60, 45, 10, 0.22));
     transition: transform 0.35s var(--ease-out), translate 0.45s var(--ease-out);
   }
   /* Phones and tablets: the avatar stands at the end of the bottom bar */
@@ -1233,22 +1265,19 @@ figcaption {
     transform: scale(0.95);
   }
   .avatar {
+    position: relative;
     overflow: visible;
+    will-change: transform;
   }
-  .avatar-hat {
-    transform: rotate(-5deg);
-    transform-origin: 50px 36px;
-    transition: transform 0.45s var(--ease-out);
+  /* The hat lifts a little when somebody points at it */
+  .avatar-hat image {
+    transition: translate 0.45s var(--ease-out);
   }
-  .chat-key:hover .avatar-hat {
-    transform: translateY(-4px) rotate(-10deg);
-  }
-  .avatar-eyes {
-    transform-origin: 50px 54px;
-    animation: blink 5s infinite;
+  .chat-key:hover .avatar-hat image {
+    translate: 0 -4px;
   }
   .chat-hint {
-    @apply absolute -left-4 -top-2 flex h-5 items-center gap-[3px] rounded-full rounded-br-[0.25rem] px-2 lg:-left-7 lg:-top-3 lg:h-7 lg:gap-1 lg:px-2.5 short:!-left-4 short:!-top-2 short:!h-5;
+    @apply absolute -left-5 -top-3.5 flex h-5 items-center gap-[3px] rounded-full rounded-br-[0.25rem] px-2 lg:-left-8 lg:-top-6 lg:h-7 lg:gap-1 lg:px-2.5 short:!-left-5 short:!-top-3.5 short:!h-5;
     background: var(--neu);
     border: 1px solid var(--neu-edge);
     transform-origin: 100% 100%;
@@ -1358,57 +1387,9 @@ figcaption {
   }
 }
 
-@keyframes wave {
-  0%,
-  50%,
-  100% {
-    transform: none;
-  }
-  10%,
-  30% {
-    transform: rotate(14deg);
-  }
-  20%,
-  40% {
-    transform: rotate(-6deg);
-  }
-}
-
-@keyframes blink {
-  0%,
-  94%,
-  100% {
-    transform: none;
-  }
-  97% {
-    transform: scaleY(0.1);
-  }
-}
-
-@keyframes skeleton {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
-}
-
-@keyframes uncover {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .skeleton,
   .uses > li,
-  .avatar-eyes,
-  .avatar-wave,
-  .smart-image.is-slow {
+  .say-hi-line > span {
     animation: none;
   }
   .card,
@@ -1418,7 +1399,8 @@ figcaption {
   .journey-cue,
   .chat-key,
   .chat-hint,
-  .avatar-hat {
+  .say-hi-me,
+  .avatar-hat image {
     transition: none;
   }
 }

@@ -198,14 +198,32 @@ export default function HeroFrames({ progress }: { progress?: MotionValue<number
       wake()
     }
 
+    // The rest of the page may have the line: the project screenshots start (Projects.tsx)
+    const giveWay = () => window.dispatchEvent(new Event('site:hero-idle'))
+
+    // Frames are only fetched while the hero is on screen
+    let away = false
+    let paused: (() => void)[] = []
+    const seen = new IntersectionObserver((entries) => {
+      away = !entries[entries.length - 1].isIntersecting
+      if (away) return giveWay()
+      paused.forEach((carryOn) => carryOn())
+      paused = []
+    })
+    seen.observe(canvas)
+
     // Everything but the first frame, a few files at a time, nearest first
     const loadRest = async () => {
       let next = 0
       const worker = async () => {
         while (next < count && !cancelled) {
+          if (away) {
+            await new Promise<void>((carryOn) => paused.push(carryOn))
+            continue
+          }
           const i = next++
           try {
-            const res = await fetch(framePath(i * step, dir))
+            const res = await fetch(framePath(i * step, dir), { priority: 'low' })
             if (!res.ok) continue
             files[i] = await res.blob()
             if (Math.abs(i - display) <= AHEAD) wake()
@@ -215,6 +233,7 @@ export default function HeroFrames({ progress }: { progress?: MotionValue<number
         }
       }
       await Promise.all(Array.from({ length: 6 }, worker))
+      if (!cancelled) giveWay()
     }
 
     let idleId = 0
@@ -240,6 +259,8 @@ export default function HeroFrames({ progress }: { progress?: MotionValue<number
       cancelled = true
       stop()
       size.disconnect()
+      seen.disconnect()
+      paused.forEach((carryOn) => carryOn())
       cancelAnimationFrame(raf)
       if (idle) window.cancelIdleCallback(idleId)
       else window.clearTimeout(idleId)

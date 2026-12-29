@@ -64,6 +64,9 @@ export default function ChatBot() {
   const keyRef = useRef<HTMLButtonElement>(null)
   const last = exchanges[exchanges.length - 1]
   const typing = last ? !last.ready : false
+  /** Just after an answer came in: the avatar is still saying it. */
+  const [talking, setTalking] = useState(false)
+  const [hovered, setHovered] = useState(false)
 
   // Each new question goes to the top, so its answer is read from the first line
   useEffect(() => {
@@ -74,11 +77,20 @@ export default function ChatBot() {
   useEffect(() => {
     if (!typing) return
     const timer = window.setTimeout(
-      () => setExchanges((all) => all.map((e) => (e.ready ? e : { ...e, ready: true }))),
+      () => {
+        setExchanges((all) => all.map((e) => (e.ready ? e : { ...e, ready: true })))
+        setTalking(true)
+      },
       400
     )
     return () => window.clearTimeout(timer)
   }, [typing])
+
+  useEffect(() => {
+    if (!talking) return
+    const timer = window.setTimeout(() => setTalking(false), 1800)
+    return () => window.clearTimeout(timer)
+  }, [talking])
 
   const close = () => {
     // The panel goes away, so focus inside it returns to the avatar
@@ -115,9 +127,14 @@ export default function ChatBot() {
         onClick={() => (open ? close() : setOpen(true))}
         aria-label={open ? 'Close chat' : 'Chat with me'}
         aria-expanded={open}
+        onPointerEnter={(e) => setHovered(e.pointerType === 'mouse')}
+        onPointerLeave={() => setHovered(false)}
         className="chat-key"
       >
-        <Avatar className="h-full w-full" />
+        <Avatar
+          className="h-full w-full"
+          mood={open && typing ? 'think' : open && talking ? 'talk' : open || hovered ? 'happy' : 'rest'}
+        />
         <span aria-hidden className={`chat-hint ${open ? 'is-gone' : ''}`}>
           <i />
           <i />
